@@ -1,0 +1,2290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Foothold — pentest AI search</title>
+<style>
+  :root{
+    --bg:#ffffff; --fg:#1f1f1f; --muted:#5f6368; --faint:#5f6368;
+    --border:#dadce0; --soft:#f1f3f4; --soft2:#f8f9fa;
+    --blue:#1a73e8; --blue-soft:#e8f0fe; --purple:#8430ce; --green:#137333;
+    --warn:#b06000; --danger:#d93025; --code-bg:#f6f8fa; --code-fg:#1f2328;
+    --card:#ffffff; --shadow:0 1px 3px rgba(60,64,67,.15), 0 1px 2px rgba(60,64,67,.1);
+    --chip:#e9ebf0; --chip-fg:#3c4043; --mark:#d3e3fd; --mark-fg:inherit;
+    --notes:#0d652d; --tools:#8430ce; --web:#9a3f0c; --pop-shadow:0 4px 18px rgba(60,64,67,.28);
+    --on-blue:#ffffff; --warn-ink:#8a4a00; --blue-ink:#174ea6;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#131314; --fg:#e3e3e3; --muted:#9aa0a6; --faint:#9aa0a6;
+      --border:#3c4043; --soft:#1e1f20; --soft2:#1b1c1d;
+      --blue:#8ab4f8; --blue-soft:#1e2a3a; --purple:#c58af9; --green:#81c995;
+      --warn:#f5c05a; --danger:#f28b82; --code-bg:#17181a; --code-fg:#e3e3e3;
+      --card:#1e1f20; --shadow:0 1px 3px rgba(0,0,0,.4);
+      --chip:#33363b; --chip-fg:#d2d5d9; --mark:#243b63; --mark-fg:#e8f0fe;
+      --notes:#81c995; --tools:#c58af9; --web:#f0a070; --pop-shadow:0 6px 24px rgba(0,0,0,.6);
+      --on-blue:#131314; --warn-ink:#f5c05a; --blue-ink:#8ab4f8;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#131314; --fg:#e3e3e3; --muted:#9aa0a6; --faint:#9aa0a6;
+    --border:#3c4043; --soft:#1e1f20; --soft2:#1b1c1d;
+    --blue:#8ab4f8; --blue-soft:#1e2a3a; --purple:#c58af9; --green:#81c995;
+    --warn:#f5c05a; --danger:#f28b82; --code-bg:#17181a; --code-fg:#e3e3e3;
+    --card:#1e1f20; --shadow:0 1px 3px rgba(0,0,0,.4);
+    --chip:#33363b; --chip-fg:#d2d5d9; --mark:#243b63; --mark-fg:#e8f0fe;
+    --notes:#81c995; --tools:#c58af9; --web:#f0a070; --pop-shadow:0 6px 24px rgba(0,0,0,.6);
+    --on-blue:#131314; --warn-ink:#f5c05a; --blue-ink:#8ab4f8;
+  }
+  *{box-sizing:border-box}
+  html,body{background:var(--bg);color:var(--fg)}
+  body{margin:0;font-family:"Google Sans Text","Segoe UI",Roboto,Arial,system-ui,sans-serif;
+    font-size:16px;line-height:1.62;-webkit-font-smoothing:antialiased;overflow-wrap:break-word}
+  a{color:var(--blue);text-decoration:none} a:hover{text-decoration:underline}
+  button{font-family:inherit}
+  [hidden]{display:none !important}
+  :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  .wrap{max-width:820px;margin:0 auto;padding:20px 16px 96px}
+  .top{max-width:788px}
+  .mono{font-family:"SF Mono",SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace}
+
+  /* header */
+  header{display:flex;align-items:center;gap:12px;margin:6px 0 20px}
+  body.searched header{margin-bottom:14px}
+  .logo{display:inline-flex;align-items:center;gap:9px;font-size:22px;font-weight:700;letter-spacing:-.6px;color:var(--fg);white-space:nowrap}
+  .logo:hover{text-decoration:none}
+  .logo b{font-weight:700;color:var(--blue)}
+  .lmark{width:1.15em;height:1.15em;flex:none;color:var(--blue)}
+  .ic{width:15px;height:15px;flex:none;display:block}
+  .status{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+  .pill{font-size:12px;color:var(--muted);background:var(--soft);border:1px solid var(--border);
+    border-radius:8px;padding:3px 10px;white-space:nowrap}
+  .pill.ok{color:var(--green)} .pill.bad{color:var(--danger)}
+  .tglt{cursor:pointer;user-select:none;display:inline-flex;align-items:center;padding:5px 7px}
+  .bar .ic,.fup .ic,.webcta .ic,.cb-tv .ic,.gen .ic{display:inline-block;vertical-align:-2.5px;margin-right:6px}
+
+  /* search bar */
+  form{position:relative;margin-bottom:12px}
+  .sbox{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:14px;
+    background:var(--card);padding:10px 16px;box-shadow:var(--shadow);transition:box-shadow .15s,border-color .15s}
+  .sbox:focus-within{box-shadow:0 1px 6px rgba(32,33,36,.28);border-color:transparent}
+  .sbox svg{flex:none;color:var(--muted)}
+  #q{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--fg);font-size:17px;padding:4px 0}
+  .clrq{flex:none;border:0;background:transparent;color:var(--muted);font-size:22px;line-height:1;cursor:pointer;padding:0 4px;display:none}
+  .clrq:hover{color:var(--fg)}
+  .sbox.has-text .clrq{display:block}
+  .go{flex:none;border:0;border-radius:10px;background:var(--blue);color:var(--on-blue);font-weight:600;font-size:14px;
+    padding:8px 18px;cursor:pointer}
+
+  .modes{display:flex;gap:8px;margin:6px 2px 6px;flex-wrap:wrap;font-size:13.5px;align-items:center}
+  .toggle{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--card);
+    color:var(--muted);cursor:pointer;user-select:none;transition:background .12s,border-color .12s,color .12s;font-size:13.5px;font-weight:500;line-height:1.35}
+  .toggle .ti{display:inline-flex}
+  .toggle:hover{background:var(--soft);color:var(--fg)}
+  .toggle.on{color:var(--blue-ink);font-weight:600;background:color-mix(in srgb,var(--blue) 11%,var(--card));border-color:color-mix(in srgb,var(--blue) 55%,var(--border))}
+  .toggle.on[data-tog="kw"]{color:var(--fg);background:var(--soft);border-color:var(--muted)}
+  .toggle.kw{margin-left:auto}
+  .toggle.tgtbtn{font:inherit;font-size:13.5px}
+
+  .toggle.tgtbtn #tgtlab{max-width:15ch;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:bottom;white-space:nowrap}
+  .tgt{border:1px solid var(--border);background:var(--card);border-radius:12px;padding:12px 14px;margin:0 2px 14px}
+  .tgt[hidden]{display:none}
+  body.searched .tgt,body.searched .hist{grid-column:1 / -1}
+  .hist{border:1px solid var(--border);background:var(--card);border-radius:12px;padding:12px 14px;margin:0 2px 14px}
+  body:not(.searched) .hist{margin:14px 6px 0}
+  .hist-l{display:flex;flex-direction:column;max-height:min(46vh,380px);overflow:auto;margin:0 -6px}
+  .hrow{display:flex;align-items:center;gap:2px;border-radius:8px}
+  .hrow:hover{background:var(--soft)}
+  .hopen{flex:1;min-width:0;display:flex;align-items:baseline;gap:12px;text-align:left;font:inherit;font-size:14px;color:var(--fg);background:transparent;border:0;padding:7px 8px;cursor:pointer;border-radius:8px}
+  .hopen .ht{flex:none;width:9.5ch;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+  .hopen .hq{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hopen .hm{flex:none;font-size:11.5px;color:var(--faint);white-space:nowrap}
+  .hdel{flex:none;border:0;background:transparent;color:var(--faint);font-size:18px;line-height:1;padding:4px 9px;cursor:pointer;border-radius:8px}
+  .hdel:hover{color:var(--danger)}
+  .hist-e{font-size:13.5px;color:var(--muted);padding:8px}
+  .hn{font-size:11px;font-weight:700;color:var(--muted);background:var(--soft);border-radius:6px;padding:0 6px;line-height:1.6;font-variant-numeric:tabular-nums}
+  @media (max-width:600px){.hopen .hm{display:none}.hopen .ht{width:auto}}
+  .tgt-h{font-size:12.5px;color:var(--muted);margin-bottom:10px;line-height:1.45}
+  .tgt-h b{color:var(--fg);font-size:13.5px;margin-right:8px}
+  .tgt-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px}
+  .tgt-g label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:600;color:var(--muted);min-width:0}
+  .tgt-g input{font:inherit;font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:6px 9px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--fg);min-width:0;width:100%;box-sizing:border-box}
+  .tgt-g input:focus{outline:2px solid var(--blue);outline-offset:-1px}
+  .tgt-a{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+  mark.tv{background:color-mix(in srgb,var(--blue) 20%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+  .cb-tv{flex:none;white-space:nowrap;border:1px solid transparent;background:transparent;color:var(--muted);border-radius:7px;padding:4px 9px;font-size:12px;cursor:pointer;line-height:1.3}
+  .cb-tv:hover{background:var(--card);border-color:var(--border);color:var(--fg)}
+  .cb-tv[aria-pressed="true"]{color:var(--blue-ink);font-weight:600}
+  @media (max-width:640px){.tgt-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .modes.kw-active .toggle:not(.kw):not(.help){opacity:.4}
+  .toggle.help{padding:6px 11px;font-weight:700;font-family:inherit;justify-content:center;min-width:34px}
+  .mgrp{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+  .mrest{flex:1}
+  .mlab{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);white-space:nowrap}
+  body.searched .mlab,body.searched .kwo,body:not(.searched) .kws{display:none}
+  .otag{font-size:10px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:1px 6px;border-radius:5px;margin-right:6px;vertical-align:middle;white-space:nowrap}
+  .otag-tool{background:color-mix(in srgb,var(--tools) 16%,transparent);color:var(--tools)}
+  .otag-notes{background:color-mix(in srgb,var(--notes) 16%,transparent);color:var(--notes)}
+  .otag-web{background:color-mix(in srgb,var(--web) 16%,transparent);color:var(--web)}
+  .hint{display:none;font-size:12.5px;color:var(--faint);margin:14px 2px 0;line-height:1.75}
+  .hint b{color:var(--muted)}
+  body.showhint .hint{display:block}
+  .hint code{background:var(--soft);border:1px solid var(--border);padding:1px 6px;border-radius:5px;color:var(--fg);font-size:12px}
+  body.searched.showhint .hint{margin:0 2px 12px}
+  /* start page: name, tagline and search box in the middle of the window; the first search swaps in the compact bar below */
+  .tag,.try{display:none}
+  body:not(.searched) .top{max-width:720px;margin:clamp(18px,12vh,120px) auto 0;display:flex;flex-direction:column}
+  body:not(.searched) header{display:contents}
+  body:not(.searched) .logo{align-self:center;font-size:44px;letter-spacing:-1.4px;line-height:1.1;gap:14px}
+  body:not(.searched) .tag{display:block;text-align:center;margin:8px 0 28px;color:var(--muted);font-size:15.5px}
+  body:not(.searched) #form{margin-bottom:20px}
+  body:not(.searched) .sbox{padding:11px 11px 11px 18px;border-radius:16px}
+  body:not(.searched) #q{font-size:18px}
+  body:not(.searched) .go{padding:10px 22px;font-size:15px;border-radius:11px}
+  body:not(.searched) .modes{flex-direction:column;align-items:stretch;gap:10px;margin:0 6px}
+  body:not(.searched) .mlab{width:68px;flex:none}
+  body:not(.searched) .mrest{padding-left:76px}
+  body:not(.searched) .tgt{margin:14px 6px 0}
+  body:not(.searched) .try{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:26px 6px 0;padding-top:18px;border-top:1px solid var(--border)}
+  .try button{font:inherit;font-size:13px;color:var(--fg);background:var(--soft);border:1px solid transparent;border-radius:8px;padding:5px 13px;cursor:pointer}
+  .try button:hover{border-color:var(--border);background:var(--card)}
+  body:not(.searched) .status{order:9;margin:34px 0 0;justify-content:center;gap:2px}
+  body:not(.searched) .status .pill:not(.tglt){background:transparent;border-color:transparent;padding:3px 7px}
+  body:not(.searched) .status .tglt{margin-left:6px}
+  @media (max-width:600px){
+    body:not(.searched) .logo{font-size:36px}
+    body:not(.searched) .tag{font-size:14.5px;margin-bottom:22px}
+    body:not(.searched) .mlab{width:100%}
+    body:not(.searched) .mrest{padding-left:0}
+    body:not(.searched) .try .mlab{width:auto}
+    body:not(.searched) .modes,body:not(.searched) .try,body:not(.searched) .tgt{margin-left:2px;margin-right:2px}
+  }
+  @media (min-width:760px){body.searched .mgrp+.mgrp{border-left:1px solid var(--border);padding-left:10px;margin-left:2px}}
+  @media (max-width:759.98px){body.searched .mgrp{display:contents}}
+  body.searched .modes{margin-bottom:14px}
+  /* after the first search the logo, search box and status pills share one row, so the answer starts higher */
+  @media (min-width:760px){
+    body.searched .wrap>.top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:14px;margin-top:4px}
+    body.searched header{display:contents}
+    body.searched .logo{grid-column:1;grid-row:1}
+    body.searched #form{grid-column:2;grid-row:1;margin:0}
+    body.searched .status{grid-column:3;grid-row:1;margin-left:0}
+    body.searched .modes{grid-column:1 / -1;grid-row:2;margin-top:10px}
+    body.searched .hint{grid-column:1 / -1;grid-row:3}
+  }
+  @media (min-width:1100px){   /* logo + search box span the answer column, the pills sit over the source rail */
+    body.searched .wrap>.top{max-width:none;grid-template-columns:auto minmax(0,1fr) calc(100% - 788px);column-gap:0}
+    body.searched .logo{margin-right:14px}
+    body.searched .status{padding-left:28px}
+  }
+  @media (max-width:480px){    /* eight switches no longer fit one phone-width row: let them wrap onto a second */
+    body.searched header{margin:0 0 8px}
+    body.searched .logo{font-size:19px;gap:7px}
+    body.searched .status .pill:nth-child(2){display:none}
+    body.searched .modes{flex-wrap:wrap;gap:5px;margin:4px 0 10px}
+    body.searched .toggle{flex:0 1 auto;padding:5px 9px;font-size:12.5px;white-space:nowrap}
+    body.searched .toggle .ti{display:none}
+    body.searched .toggle.kw{margin-left:auto}
+    body.searched .toggle.tgtbtn{font-size:12.5px}
+    body.searched .tgt{grid-column:1 / -1}
+  }
+
+  /* stage: answer + source rail */
+  #stage{display:block}
+  #rail{display:none}
+  #rail.show{display:block}
+  @media (min-width:1100px){
+    .wrap{max-width:1180px}
+    #stage{display:grid;grid-template-columns:minmax(0,788px) minmax(0,1fr);column-gap:28px;align-items:start}
+    #overview{grid-column:1;grid-row:1}
+    #rail{grid-column:2;grid-row:1 / span 3;position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto;overscroll-behavior:contain}
+    #results{grid-column:1;grid-row:2}
+    body.kwmode #results{grid-column:1 / -1}
+  }
+
+  /* AI Overview card */
+  #overview{border:1px solid var(--border);border-radius:16px;background:var(--card);
+    box-shadow:var(--shadow);padding:18px 22px 16px;margin-bottom:18px;display:none;min-width:0}
+  #overview.show{display:block}
+  .ovhead{display:flex;align-items:center;gap:9px;margin-bottom:10px;min-height:26px;flex-wrap:wrap}
+  .spark{width:22px;height:22px;flex:none}
+  #overview.loading .spark{animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scale(.82) rotate(0);opacity:.65}50%{transform:scale(1.08) rotate(45deg);opacity:1}}
+  .ovtitle{font-size:15px;font-weight:600;margin:0;line-height:1.3;color:var(--fg)}
+  .favrow{display:inline-flex;align-items:center}
+  .favrow .fav{margin-left:-5px;box-shadow:0 0 0 2px var(--card)}
+  .favrow .fav:first-child{margin-left:0}
+  .ovstat{font-size:13px;color:var(--muted);min-width:0}
+  .ovstat .el{font-variant-numeric:tabular-nums;color:var(--faint)}
+  .ovmodel{margin-left:auto;font-size:11.5px;color:var(--muted);background:var(--soft);border:1px solid var(--border);border-radius:8px;padding:2px 9px;white-space:nowrap}
+  .ovmodel:empty{display:none}
+  .stopbtn{display:none;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:8px;padding:2px 11px;font-size:12px;cursor:pointer}
+  .stopbtn:hover{background:var(--soft)}
+  #overview.loading .stopbtn,#overview.streaming .stopbtn{display:inline-block}
+  .ovmodel:empty + .stopbtn{margin-left:auto}
+
+  .fav{display:inline-flex;align-items:center;justify-content:center;flex:none;width:16px;height:16px;border-radius:50%;
+    font-style:normal;font-size:9.5px;font-weight:700;line-height:1;color:#fff;background:hsl(var(--h,210) 55% 30%)}
+
+  /* loading skeleton */
+  /* The slot is reserved from the first frame: the skeleton, the streaming answer and the collapsed answer are all
+     --resv tall (set by reserve()), so nothing below the card moves while the answer is written. */
+  .skel{display:none;padding:4px 0 0;height:calc(var(--resv,472px) - var(--hx,0px));overflow:hidden}
+  #overview.loading .skel{display:block}
+  #overview.streaming #ovwrap{min-height:var(--resv,472px)}
+  .skel i{display:block;height:18px;border-radius:9px;margin:0 0 12px;
+    background:linear-gradient(90deg,var(--soft) 25%,var(--blue-soft) 37%,var(--soft) 63%);background-size:400% 100%;
+    animation:sh 1.5s ease infinite}
+  .skel i:nth-child(1){width:94%}.skel i:nth-child(2){width:100%}.skel i:nth-child(3){width:86%;margin-bottom:22px}
+  .skel i:nth-child(4){width:38%;height:22px}.skel i:nth-child(5){width:97%}
+  .skel i:nth-child(6){width:90%}.skel i:nth-child(7){width:78%;margin-bottom:22px}.skel i:nth-child(8){width:44%;height:22px;opacity:.9}
+  .skel i:nth-child(9){width:95%;opacity:.8}.skel i:nth-child(10){width:88%;opacity:.68}.skel i:nth-child(11){width:92%;opacity:.56}
+  .skel i:nth-child(12){width:80%;opacity:.44}.skel i:nth-child(13){width:90%;opacity:.32}.skel i:nth-child(14){width:84%;opacity:.22}
+  .skel i:nth-child(n+15){width:70%;opacity:.12}
+  @keyframes sh{0%{background-position:100% 0}100%{background-position:0 0}}
+  #overview.stale #ovwrap,#overview.stale #ovfoot,#overview.stale #morebtn{opacity:.5}
+  #overview.stale .skel{display:none}
+
+  #ovwrap{position:relative}
+  #ovwrap.clamp{overflow:hidden}
+  #ovwrap.clamp::after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--peek,56px);pointer-events:none;
+    background:linear-gradient(to bottom,color-mix(in srgb,var(--card) 0%,transparent),var(--card) 92%)}
+  .morebtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:10px 0 2px;min-height:46px;padding:8px 18px;
+    border:1px solid color-mix(in srgb,var(--blue) 45%,var(--border));border-radius:8px;background:var(--card);color:var(--fg);
+    font-size:14.5px;font-weight:600;cursor:pointer}
+  .morebtn:hover{background:var(--soft2)}
+  .morebtn>span:first-child{flex:none;white-space:nowrap}
+  .morebtn .mh{font-weight:400;color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .morebtn svg{flex:none;color:var(--blue);transition:transform .15s}
+  .morebtn[aria-expanded="true"] svg{transform:rotate(180deg)}
+  .morebtn[aria-expanded="true"]{min-height:36px;font-weight:500;border-color:var(--border);color:var(--muted)}
+  .morebtn:disabled{cursor:default;border-color:var(--border);color:var(--muted);font-weight:500;background:var(--soft2)}
+  .typing{display:none;gap:4px;padding:10px 0 4px}
+  #overview.streaming .typing{display:flex}
+  .typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:bb 1.2s infinite}
+  .typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+  @keyframes bb{0%,60%,100%{opacity:.25}30%{opacity:1}}
+
+  /* answer typography */
+  .md{font-size:16px;color:var(--fg)}
+  .blk{margin:10px 0}
+  .blk:first-child{margin-top:2px}
+  .blk.k-h{margin:22px 0 6px}
+  .blk.k-code{margin:12px 0}
+  .md h1,.md h2,.md h3,.md h4,.md h5,.md h6{line-height:1.35;margin:0;font-weight:500}
+  .md h1{font-size:22px}.md h2{font-size:20px}.md h3{font-size:17px;font-weight:600}
+  .md h4,.md h5,.md h6{font-size:15px;font-weight:600;color:var(--muted)}
+  .md p{margin:0}
+  .md p.lead{font-size:17px;line-height:1.6}
+  .md p.lbl{margin-top:16px}
+  .md mark.key{background:var(--mark);color:var(--mark-fg);border-radius:4px;padding:1px 2px;font-weight:500;
+    -webkit-box-decoration-break:clone;box-decoration-break:clone}
+  .md mark.key.kanim{background:linear-gradient(90deg,var(--mark) 50%,transparent 50%) 100% 0/200% 100% no-repeat;animation:hl .75s ease-out forwards}
+  @keyframes hl{to{background-position:0 0}}
+  .md ul,.md ol{margin:0;padding-left:24px}
+  .md li{margin:0 0 10px;padding-left:2px}
+  .md li:last-child{margin-bottom:0}
+  .md li>ul,.md li>ol{margin-top:6px}
+  .md li>ul>li,.md li>ol>li{margin-bottom:5px}
+  .md li>.cblock{margin:8px 0 2px}
+  .md li>p,.md li>.callout,.md li>.tblw{margin-top:8px}
+  .md strong{font-weight:650}
+  .md code{background:var(--code-bg);border:1px solid var(--border);padding:1px 5px;border-radius:5px;
+    font-family:"SF Mono",SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace;font-size:13.5px;overflow-wrap:anywhere;
+    -webkit-box-decoration-break:clone;box-decoration-break:clone}
+  .md code.nb{white-space:nowrap}
+  .md blockquote{margin:0;padding:4px 0 4px 14px;border-left:3px solid var(--border);color:var(--muted)}
+  .md blockquote>*+*{margin-top:8px}
+  .md hr{border:0;border-top:1px solid var(--border);margin:6px 0}
+  .md del{color:var(--muted)}
+
+  /* command boxes */
+  .cblock{border:1px solid var(--border);border-radius:10px;background:var(--code-bg);overflow:hidden}
+  .cb-head{display:flex;align-items:center;gap:6px;min-height:34px;padding:3px 5px 3px 12px;border-bottom:1px solid var(--border);
+    background:var(--soft);font-size:12px;color:var(--muted);flex-wrap:nowrap;overflow:hidden}
+  .cb-lang{font-family:"SF Mono",SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace;font-size:11.5px;letter-spacing:.02em;flex:none}
+  .cb-sp{flex:1 1 0;min-width:0}
+  .cb-head .cb-ph,.cb-head .copybtn,.cb-head .cb-unv,.cb-head .cb-cut{flex:none;white-space:nowrap}
+  .cblock pre{margin:0;padding:12px 14px;overflow:auto;background:transparent}
+  .md pre code{background:none;border:0;padding:0;font-size:13px;color:var(--code-fg);line-height:1.5;overflow-wrap:normal;white-space:pre}
+  .copybtn,.cb-ph{border:1px solid transparent;background:transparent;color:var(--muted);border-radius:7px;padding:4px 9px;font-size:12px;cursor:pointer;line-height:1.3}
+  .copybtn{display:inline-flex;align-items:center;gap:5px;font-weight:600}
+  .copybtn:hover,.cb-ph:hover{background:var(--card);border-color:var(--border);color:var(--fg)}
+  .copybtn.ok{color:var(--green)}
+  .cb-ph{border-color:var(--border);border-radius:8px;background:var(--card)}
+  /* a command box that repeats one shown earlier: one quiet line instead of a second copy */
+  .cblock.same:not(.shown){background:transparent;border-style:dashed}
+  .cblock.same:not(.shown) pre,.cblock.same:not(.shown) .cb-fill,.cblock.same:not(.shown) .cb-ph,.cblock.same:not(.shown) .cb-lang{display:none}
+  .cblock.same:not(.shown) .cb-head{border-bottom:0;min-height:30px}
+  .cb-same,.cb-show{border:0;background:transparent;color:var(--muted);font-size:12.5px;cursor:pointer;padding:4px 6px;border-radius:7px;white-space:nowrap}
+  .cb-same:hover,.cb-show:hover{color:var(--fg);background:var(--card)}
+  .cb-show{font-weight:600}
+  .cblock.flash{outline:2px solid var(--accent,#1a73e8);outline-offset:2px;transition:outline-color .2s}
+  .cb-ph::after{content:"▾";margin-left:5px;font-size:10px}
+  .cb-ph[aria-expanded="true"]{color:var(--blue);border-color:var(--blue)}
+  .cb-ph[aria-expanded="true"]::after{content:"▴"}
+  .cb-unv{color:var(--warn-ink);border:1px solid var(--warn);border-radius:8px;padding:1px 8px;font-size:11px;font-weight:700;white-space:nowrap}
+  .cblock.unv{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn)}
+  .cb-cut{color:var(--warn-ink);border:1px dashed var(--warn);border-radius:8px;padding:1px 8px;font-size:11px;font-weight:700}
+  .cblock.cut{border-style:dashed;border-color:var(--warn)}
+  .cb-fill{border-top:1px solid var(--border);background:var(--card);padding:8px 14px 9px;font-size:13.5px;line-height:1.5}
+  .md .cb-fill ul,.md .ph-other ul{margin:0;padding-left:18px}
+  .md .cb-fill li,.md .ph-other li{margin:3px 0;padding:0}
+  .cb-warn,.callout{font-size:14px;line-height:1.5;color:var(--fg);padding:8px 12px 8px 12px;
+    background:color-mix(in srgb,var(--warn) 11%,var(--card));border-left:3px solid var(--warn)}
+  .cb-warn{border-top:1px solid var(--border)}
+  .cb-warn.top{border-top:0;border-bottom:1px solid var(--border)}
+  .callout{border-radius:0 8px 8px 0}
+  .tb-fill{margin-top:6px}
+  .tb-fill .cb-fill{border:1px solid var(--border);border-radius:8px;margin-top:6px}
+  .ph-other{border:1px dashed var(--border);border-radius:10px;padding:9px 13px;font-size:13.5px;background:var(--soft2)}
+  .ph-other .pht{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:3px}
+
+  /* tables */
+  .tblw{overflow-x:auto;max-width:100%}
+  .md table{border-collapse:collapse;width:100%;font-size:14px}
+  .md th,.md td{border:1px solid var(--border);padding:7px 11px;text-align:left;vertical-align:top}
+  .md th{background:var(--soft);font-weight:600}
+  .md tr:nth-child(even) td{background:var(--soft2)}
+  .md td code.cc{cursor:copy}
+  .md td code.cc.ok{border-color:var(--green);color:var(--green)}
+
+  /* your-notes / tools sections */
+  .blk.sn,.blk.st{margin:0;padding:6px 14px;border-left:3px solid var(--notes);background:color-mix(in srgb,var(--notes) 6%,var(--card))}
+  .blk.st{border-left-color:var(--tools);background:color-mix(in srgb,var(--tools) 6%,var(--card))}
+  .blk.sfirst{margin-top:20px;padding-top:12px;border-top-right-radius:10px}
+  .blk.slast{padding-bottom:13px;border-bottom-right-radius:10px;margin-bottom:12px}
+  .blk.sn.k-h h2,.blk.st.k-h h2{font-size:17px;font-weight:600}
+  .blk.sn.k-h h2{color:var(--notes)} .blk.st.k-h h2{color:var(--tools)}
+
+  /* source chips + popover */
+  /* A chip in running text is plain inline text (not an atomic box), glued to the last word of its block by a
+     no-break space: word and chip wrap together, and a very narrow line can still break in an emergency. */
+  a.chip{display:inline;padding:3.5px 7px 3.5px 3px;margin:0 0 0 1px;border-radius:20px;
+    background:var(--chip);color:var(--chip-fg);font-size:11.5px;font-weight:500;line-height:1;vertical-align:1.5px;white-space:nowrap;
+    text-decoration:none;font-family:"Google Sans Text","Segoe UI",Roboto,Arial,system-ui,sans-serif;font-style:normal}
+  a.chip:hover,a.chip[aria-expanded="true"]{filter:brightness(.94);text-decoration:none}
+  :root[data-theme="dark"] a.chip:hover{filter:brightness(1.2)}
+  a.chip .fav{display:inline;width:auto;height:auto;padding:2.5px 4px;font:700 8.5px/1 "SF Mono",SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace;vertical-align:1px}
+  a.chip .cn,a.chip .cs{display:inline-block;overflow:hidden;text-overflow:ellipsis;vertical-align:-.24em;margin-left:4px}
+  a.chip .cn{max-width:min(150px,36vw)}
+  a.chip .cs{opacity:.75;max-width:min(96px,22vw)}
+  a.chip .cs::before{content:"· "}
+  a.chip .cx{opacity:.85;font-variant-numeric:tabular-nums;margin-left:4px}
+  a.chip.old::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--warn);margin-left:5px;vertical-align:.5px}
+  /* the chip in a command-box header is a flex item that shrinks (name ellipsized) so the header never wraps */
+  .cb-head a.chip{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px 0 3px;line-height:20px;margin-left:2px;vertical-align:0;
+    flex:0 1 auto;min-width:0;max-width:250px;overflow:hidden}
+  .cb-head a.chip .fav{display:inline-flex;width:14px;height:14px;padding:0;font-family:inherit;vertical-align:0;flex:none}
+  .cb-head a.chip .cn,.cb-head a.chip .cs{display:block;margin-left:0;vertical-align:0;min-width:0;flex:0 1 auto}
+  .cb-head a.chip .cn{max-width:150px}
+  .cb-head a.chip .cs{max-width:96px}
+  .cb-head a.chip .cx{margin-left:0;flex:none}
+  .cb-head a.chip.old::after{flex:none;margin-left:0;vertical-align:0}
+  #pop{position:absolute;z-index:50;width:360px;max-width:calc(100vw - 16px);max-height:300px;overflow:auto;background:var(--card);color:var(--fg);
+    border:1px solid var(--border);border-radius:16px;box-shadow:var(--pop-shadow);padding:6px}
+  .prow{display:block;padding:9px 11px;border-radius:11px;color:var(--fg)}
+  .prow:hover,.prow:focus-visible{background:var(--soft);text-decoration:none}
+  .prow+.prow{margin-top:2px}
+  .psite{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);min-width:0}
+  .psite .pn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ptitle{font-size:14px;font-weight:600;line-height:1.35;margin:3px 0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .psnip{font-size:12.5px;color:var(--muted);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .pmeta{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
+  .b{font-size:10.5px;color:var(--faint);background:var(--soft);border:1px solid var(--border);border-radius:5px;padding:1px 7px;white-space:nowrap}
+  .b.unmaint,.b.stale{color:var(--warn-ink)} .b.stale2{color:var(--warn-ink);font-weight:700}
+  .b.cited{color:var(--blue-ink);border-color:color-mix(in srgb,var(--blue) 40%,var(--border));background:var(--blue-soft);font-weight:700}
+
+  /* banners / notes */
+  #ovwarn:empty,#ovnote:empty{display:none}
+  .bar{margin:0 0 12px;padding:9px 12px;border-radius:10px;font-size:13.5px;line-height:1.5;border:1px solid var(--border);background:var(--soft2)}
+  .bar.unvbar{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--card));color:var(--fg)}
+  .bar.unvbar .bh{font-weight:650;color:var(--warn-ink)}
+  .bar.unvbar ul{margin:5px 0 0 18px;padding:0}
+  .bar.unvbar li{margin:2px 0}
+  .bar.unvbar .mis{color:var(--warn-ink)}
+  .bar code{background:var(--code-bg);border:1px solid var(--border);padding:1px 5px;border-radius:5px;font-size:12.5px;overflow-wrap:anywhere;
+    font-family:"SF Mono",SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace}
+  .bar.esc{border-color:color-mix(in srgb,var(--tools) 55%,var(--border));background:color-mix(in srgb,var(--tools) 8%,var(--card));display:flex;gap:8px;align-items:center}
+  .bar.web.webshort{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--card))}
+  .bar.web{border-color:color-mix(in srgb,var(--web) 55%,var(--border));background:color-mix(in srgb,var(--web) 8%,var(--card))}
+  .bar.cut{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--card));display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0 0}
+  .err{color:var(--danger);background:color-mix(in srgb,var(--danger) 8%,var(--card));border:1px solid var(--danger);
+    padding:10px 13px;border-radius:10px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 0}
+  .err .et{flex:1;min-width:180px}
+  .mini{border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:8px;padding:5px 13px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .mini:hover{background:var(--soft)}
+  .dots{display:inline-flex;gap:3px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--tools);animation:bb 1.2s infinite}
+  .dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+
+  /* footer */
+  .ovfoot{margin-top:14px;padding-top:11px;border-top:1px solid var(--border);font-size:12.5px;color:var(--faint)}
+  .ftrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .ftrow+.ftrow{margin-top:9px}
+  .ftrow .dis{flex:1;min-width:200px}
+  .gpill{border-radius:8px;padding:2px 10px;font-size:12px;font-weight:600;border:1px solid var(--border);white-space:nowrap;background:var(--card)}
+  .gpill.ok{color:var(--green);border-color:color-mix(in srgb,var(--green) 50%,var(--border))}
+  .gpill.bad{color:var(--warn-ink);border-color:var(--warn);cursor:pointer}
+  .gpill.na{color:var(--muted)}
+  .ftrow .gen{flex:1;min-width:160px}
+  .escbtn{border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:8px;padding:5px 13px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .escbtn:hover{background:var(--soft)}
+  .fups .fl{font-weight:600;color:var(--muted)}
+  .fup{border:1px solid var(--border);background:var(--soft2);color:var(--fg);border-radius:8px;padding:5px 12px;font-size:13px;cursor:pointer;
+    max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fup:hover{background:var(--blue-soft);border-color:color-mix(in srgb,var(--blue) 45%,var(--border))}
+  .fup.act{background:var(--card)}
+  .miss{padding:22px 6px 10px;text-align:center}
+  .misshd{font-size:16px;font-weight:650;margin-bottom:5px}
+  .misssub{color:var(--muted);font-size:13.5px;margin-bottom:16px;line-height:1.5}
+  .webcta{border:1px solid var(--blue);background:var(--blue-soft);color:var(--blue);font-weight:650;
+    border-radius:8px;padding:9px 20px;cursor:pointer;font-size:14px}
+  .webcta:hover{background:var(--blue);color:var(--on-blue)}
+
+  /* source rail */
+  .railbox{border:1px solid var(--border);border-radius:20px;background:var(--card);padding:6px 14px 14px}
+  .railhd{display:flex;align-items:baseline;gap:8px;font-size:13px;font-weight:600;color:var(--muted);padding:9px 2px 4px}
+  .railhd span{font-weight:400;font-size:12px;color:var(--faint)}
+  .rcard{display:block;padding:11px 2px 12px;color:var(--fg);border-top:1px solid var(--border)}
+  .rcard:first-of-type{border-top:0}
+  .rcard:hover{text-decoration:none}
+  .rcard:hover .rt{text-decoration:underline}
+  .rcard .rs{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);min-width:0}
+  .rcard .rs .pn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .rcard .rs .b{margin-left:auto}
+  .rcard .rt{font-size:14.5px;font-weight:600;line-height:1.35;margin:4px 0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .rcard .rp{font-size:12.5px;color:var(--muted);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .rcard .pmeta:empty{display:none}
+  .railbox{position:relative}
+  .railall{display:block;width:100%;margin-top:4px;border:0;border-radius:8px;background:var(--chip);color:var(--fg);font-size:14px;font-weight:600;padding:9px 12px;cursor:pointer}
+  .railall:hover{filter:brightness(.95)}
+  .rskel{height:74px;border-radius:12px;margin:10px 0;background:linear-gradient(90deg,var(--soft) 25%,var(--blue-soft) 37%,var(--soft) 63%);background-size:400% 100%;animation:sh 1.5s ease infinite}
+  @media (min-width:1100px){            /* wide: one list. "Show all" grows the rail itself; the button stays in reach */
+    #rail:not(.all) .rcard:nth-of-type(n+4){display:none}
+    #rail.all .railall{position:sticky;bottom:0;z-index:1;box-shadow:0 -10px 10px -2px var(--card),0 14px 0 var(--card)}
+    body:not(.kwmode) #results.railed{display:none}
+  }
+  @media (max-width:1099.98px){
+    #rail{margin:0 0 18px}
+    .railbox{border:0;border-radius:0;padding:0;background:transparent}
+    .railhd{padding:4px 112px 10px 2px;min-height:34px;flex-wrap:wrap}
+    .railscroll{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 8px;-webkit-overflow-scrolling:touch}
+    .rcard{flex:0 0 248px;scroll-snap-align:start;border:1px solid var(--border) !important;border-radius:14px;padding:11px 13px 12px;background:var(--card)}
+    .rskel{flex:0 0 248px;margin:0}
+    /* narrow: the strip keeps six cards; the button sits in the header row and opens the full card grid below */
+    .rcard:nth-of-type(n+7){display:none}
+    .railall{position:absolute;top:0;right:0;width:auto;margin:0;padding:6px 14px;font-size:13px;white-space:nowrap}
+    #rail.all .railall{background:var(--blue-soft);color:var(--blue-ink)}
+  }
+
+  /* full source grid */
+  #results.collapsed{display:none}
+  .srchead{font-size:13px;font-weight:600;color:var(--muted);margin:4px 2px 12px;display:flex;align-items:center;gap:7px}
+  .srcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:12px;margin-bottom:18px}
+  .hit{border:1px solid var(--border);border-radius:12px;background:var(--card);padding:13px 14px;transition:.12s;position:relative;min-width:0}
+  .hit:hover{box-shadow:var(--shadow)}
+  .hit.cited{border-color:color-mix(in srgb,var(--blue) 45%,var(--border))}
+  .hit .dom{font-size:12px;color:var(--green);margin-bottom:3px;word-break:break-all}
+  .hit a.title{font-weight:600;font-size:14.5px;display:block;margin-bottom:5px;line-height:1.35}
+  .hit .crumb{font-size:11.5px;color:var(--faint);margin-bottom:6px;word-break:break-word}
+  .hit .prev{font-size:12.5px;color:var(--muted);line-height:1.5;max-height:4.5em;overflow:hidden}
+  .hit .meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+  .spin{color:var(--muted);font-size:14px;display:flex;align-items:center;gap:8px}
+  .spin .dots i{background:var(--blue)}
+  .empty{color:var(--muted);padding:16px 2px;font-size:14.5px}
+
+  @media (max-width:600px){
+    .wrap{padding:14px 12px 80px}
+    #overview{padding:14px 14px 13px;border-radius:14px}
+    .md p.lead{font-size:16.5px}
+    .md ul,.md ol{padding-left:20px}
+    .go{padding:8px 13px}
+    .toggle{padding:5px 11px;font-size:13px}
+    .toggle.kw{margin-left:0}
+    header{margin-bottom:12px}
+    .cblock pre{padding:11px 12px}
+    .cb-head:has(> a.chip) .cb-lang{display:none}  /* a source chip is there: drop the language label before anything wraps */
+    .cb-head{padding-left:8px}
+    .md table{min-width:540px}          /* comparison tables scroll sideways instead of wrapping commands letter by letter */
+  }
+  @media (max-width:420px){
+    .cb-unv .w,.cb-cut .w{display:none}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important}
+    .md mark.key.kanim{background:var(--mark)}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-corpus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/></symbol><symbol id="i-tools" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6.5a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3z"/><path d="M14.5 6.5 17 4a4 4 0 0 0-5 5"/></symbol><symbol id="i-web" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.5 2.6 2.5 14.4 0 17"/><path d="M12 3.5c-2.5 2.6-2.5 14.4 0 17"/></symbol><symbol id="i-deep" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol><symbol id="i-explain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17h6"/><path d="M10 20.5h4"/><path d="M8.2 14.2a6 6 0 1 1 7.6 0c-.6.5-.8 1-.8 1.8H9c0-.8-.2-1.3-.8-1.8z"/></symbol><symbol id="i-situation" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol><symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/></symbol><symbol id="i-keyword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/></symbol><symbol id="i-theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></symbol><symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 7.5V12l3 2"/></symbol><symbol id="i-fast" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5.5 13.5H11L10 21l7.5-10.5H12z"/></symbol></defs></svg>
+<div class="wrap">
+  <div class="top">
+  <header>
+    <a class="logo" href="./" id="home" title="Home"><svg class="lmark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M8 22h6v-6h5v-6h5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Foot<b>hold</b></span></a>
+    <p class="tag">Your pentest notes and sources, answered.</p>
+    <div class="status" id="status"><span class="pill">loading…</span>
+      <span class="pill tglt" id="themetgl" title="Toggle theme" role="button" tabindex="0" aria-label="Toggle light / dark theme"><svg class="ic" aria-hidden="true"><use href="#i-theme"/></svg></span>
+    </div>
+  </header>
+
+  <form id="form" autocomplete="off" role="search">
+    <div class="sbox">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="q" placeholder="Ask anything…  e.g. SUID privesc, kerberoasting, port 445 open" aria-label="Search your pentest corpus" autofocus>
+      <button type="button" class="clrq" id="clrq" title="Clear (Esc)" aria-label="Clear search">×</button>
+      <button class="go" type="submit">Search</button>
+    </div>
+  </form>
+
+  <div class="modes" id="modes">
+    <div class="mgrp"><span class="mlab">Sources</span>
+    <div class="toggle on" data-tog="corpus" role="button" tabindex="0" title="AI overview grounded in your local corpus"><span class="ti"><svg class="ic" aria-hidden="true"><use href="#i-corpus"/></svg></span>Corpus</div>
+    <div class="toggle" data-tog="tools" role="button" tabindex="0" title="Add a 🛠 Tools section: how to run the tool, with commands"><span class="ti"><svg class="ic" aria-hidden="true"><use href="#i-tools"/></svg></span>Tools</div>
+    <div class="toggle" data-tog="web" role="button" tabindex="0" title="Blend in live web results (slower, hits the network)"><span class="ti"><svg class="ic" aria-hidden="true"><use href="#i-web"/></svg></span>Web</div>
+    </div>
+    <div class="mgrp"><span class="mlab">Answer</span>
+    <div class="toggle" data-tog="deep" role="button" tabindex="0" title="Max-accuracy reranker (slower, heavier model). Auto-engages when a Fast answer isn't fully grounded."><span class="ti"><svg class="ic" aria-hidden="true"><use href="#i-deep"/></svg></span>Deep</div>
+    <div class="toggle" data-tog="explain" role="button" tabindex="0" title="Explain mode: fewer commands, more guidance on what to do, how to read the result, and what to try next"><span class="ti"><svg class="ic" aria-hidden="true"><use href="#i-explain"/></svg></span>Explain</div>
+    <div class="toggle" data-tog="situation" role="button" tabindex="0" title="Situation mode: one command built for the facts you give (your IP, user, what you found). It switches on by itself when your question describes a situation; turn this on to force it."><span class="ti"><svg class="ic" aria-hidden="true"><use href="#i-situation"/></svg></span>Situation</div>
+    </div>
+    <div class="mgrp mrest">
+    <button type="button" class="toggle tgtbtn" id="tgtbtn" aria-expanded="false" aria-controls="tgt" title="My target: save the target IP, your tun0 IP, domain, user and password or hash once. They are filled into the command boxes and the answer is written for them."><span class="ti"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg></span><span id="tgtlab">My target</span></button>
+    <button type="button" class="toggle histbtn" id="histbtn" aria-expanded="false" aria-controls="hist" title="History: everything you looked up in the last 24 hours. Opening an entry shows the saved answer again, without a new model call."><span class="ti"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg></span>History<span class="hn" id="histn" hidden></span></button>
+    <div class="toggle kw" data-tog="kw" role="button" tabindex="0" title="Offline keyword search — no AI, nothing leaves the box"><span class="ti"><svg class="ic" aria-hidden="true"><use href="#i-keyword"/></svg></span><span class="kwo">Offline keyword</span><span class="kws">Keyword</span></div>
+    <button type="button" class="toggle help" id="helpbtn" aria-expanded="false" aria-controls="hint" title="What do these switches do?">?</button>
+    </div>
+  </div>
+  <div class="tgt" id="tgt" hidden>
+    <div class="tgt-h"><b>My target</b>Saved in this browser and filled into the command boxes; the answer is written for it. Your password and hash never leave this machine: the model is only told that you have one.</div>
+    <div class="tgt-g">
+      <label>Target IP or host<input data-tf="ip" placeholder="10.10.10.5" autocomplete="off" spellcheck="false" maxlength="100"></label>
+      <label>My IP (tun0)<input data-tf="me" placeholder="10.10.14.7" autocomplete="off" spellcheck="false" maxlength="100"></label>
+      <label>Domain<input data-tf="domain" placeholder="corp.local" autocomplete="off" spellcheck="false" maxlength="100"></label>
+      <label>User<input data-tf="user" placeholder="svc_sql" autocomplete="off" spellcheck="false" maxlength="100"></label>
+      <label>Password<input data-tf="password" placeholder="local only" autocomplete="off" spellcheck="false" maxlength="200"></label>
+      <label>NT hash<input data-tf="hash" placeholder="local only" autocomplete="off" spellcheck="false" maxlength="200"></label>
+    </div>
+    <div class="tgt-a"><button type="button" class="mini" id="tgtclear">Clear all</button><button type="button" class="mini" id="tgtdone">Done</button></div>
+  </div>
+  <div class="hist" id="hist" hidden>
+    <div class="tgt-h"><b>History</b>What you looked up in the last 24 hours, newest first. Kept in this browser only; anything older deletes itself.</div>
+    <div class="hist-l" id="histl"></div>
+    <div class="tgt-a"><button type="button" class="mini" id="histclear">Clear history</button><button type="button" class="mini" id="histdone">Close</button></div>
+  </div>
+  <div class="hint" id="hint">
+    <b>Sources</b> · <b>Corpus</b>: your offline library and notes · <b>Tools</b>: adds how to run the tool, with commands · <b>Web</b>: adds live web pages (slower).<br>
+    <b>Answer</b> · <b>Deep</b>: slower, more careful ranking · <b>Explain</b>: fewer commands, more guidance · <b>Situation</b>: one command built for the facts you give.<br>
+    <b>Offline keyword</b>: plain search, no AI, nothing leaves this machine. Shortcuts before a question: <code>/k</code> · <code>/web</code> · <code>/tools</code>.
+  </div>
+  <div class="try" id="try"><span class="mlab">Try</span>
+    <button type="button" data-try="SUID privesc">SUID privesc</button>
+    <button type="button" data-try="kerberoasting">kerberoasting</button>
+    <button type="button" data-try="port 445 is open, what do i do next">port 445 open</button>
+  </div>
+  </div>
+
+  <div id="stage">
+    <section id="overview" aria-label="AI Overview">
+      <div class="ovhead">
+        <svg class="spark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l2.1 5.9L20 10l-5.9 2.1L12 18l-2.1-5.9L4 10l5.9-2.1L12 2z" fill="url(#g)"/><defs><linearGradient id="g" x1="4" y1="2" x2="20" y2="18"><stop stop-color="#4285f4"/><stop offset=".5" stop-color="#9b72cb"/><stop offset="1" stop-color="#d96570"/></linearGradient></defs></svg>
+        <h2 class="ovtitle" id="ovtitle">AI Overview</h2>
+        <span class="favrow" id="favrow" aria-hidden="true"></span>
+        <span class="ovstat" id="ovstat" role="status" aria-live="polite"></span>
+        <span class="ovmodel" id="ovmodel"></span>
+        <button type="button" class="stopbtn" id="stopbtn" title="Stop this answer">Stop</button>
+      </div>
+      <div id="ovwarn"></div>
+      <div class="skel" id="ovskel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div id="ovwrap">
+        <div class="md" id="ovbody"></div>
+        <div class="typing" id="ovtyping" aria-hidden="true"><i></i><i></i><i></i></div>
+      </div>
+      <button type="button" class="morebtn" id="morebtn" aria-controls="ovwrap" aria-expanded="false" hidden></button>
+      <div id="ovnote"></div>
+      <div class="ovfoot" id="ovfoot" hidden></div>
+    </section>
+    <aside id="rail" aria-label="Sources"></aside>
+    <div id="results"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+let STATUS={}, CORPUS=true, TOOLS=false, WEB=false, KW=false, DEEP=false, EXPLAIN=false, SITUATION=false;
+let CUR=null, ES=null, RAF=0, TICK=0, SEQ=0, BODY_OWNER=0;
+
+/* theme toggle */
+(function(){let t=null;try{t=localStorage.getItem('kb-theme');}catch(e){} if(t==='dark'||t==='light') document.documentElement.setAttribute('data-theme',t);})();
+function toggleTheme(){
+  const cur=document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  const nx=cur==='dark'?'light':'dark';
+  document.documentElement.setAttribute('data-theme',nx);
+  try{localStorage.setItem('kb-theme',nx);}catch(e){}
+}
+
+/* ---------- escaping / urls ---------- */
+function ic(k){return '<svg class="ic" aria-hidden="true"><use href="#i-'+k+'"/></svg>';}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
+/* only allow http(s)/obsidian/relative/anchor/mailto URLs in href, and neutralize attribute-breaking quotes
+   (blocks javascript:/data: and attribute-injection DOM-XSS from citation/link URLs) */
+function safeUrl(u){u=String(u==null?"":u).trim();if(!/^(https?:|obsidian:\/\/|\/|#|mailto:)/i.test(u))return "#";return u.replace(/"/g,"%22").replace(/'/g,"%27");}
+/* href + new-tab attrs. obsidian:// opens the desktop app, so it stays in this tab (a new tab would be left blank). */
+function aAttrs(u){u=safeUrl(u);return 'href="'+esc(u)+'"'+(/^https?:/i.test(u)?' target="_blank" rel="noopener"':'');}
+function domainOf(u){try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return "";}}
+
+/* ---------- offline markdown renderer: inline ---------- */
+/* Split a line into text / code-span segments (CommonMark backtick-run matching). Code is never touched by
+   bold/italic/link handling, so `**`, `|`, `_`, `<x>` inside code always display exactly. */
+function codeSpans(s){
+  const out=[];let i=0,buf="";
+  while(i<s.length){
+    const ch=s[i];
+    if(ch==="\\"&&s[i+1]==="`"){buf+="\\`";i+=2;continue;}
+    if(ch==="`"){
+      let n=1;while(s[i+n]==="`")n++;
+      let j=i+n,close=-1;
+      while(j<s.length){ if(s[j]==="`"){let m=1;while(s[j+m]==="`")m++; if(m===n){close=j;break;} j+=m;} else j++; }
+      if(close<0){buf+=s.slice(i,i+n);i+=n;continue;}
+      if(buf){out.push({t:0,v:buf});buf="";}
+      let c=s.slice(i+n,close);
+      if(n>1&&c.length>2&&c[0]===" "&&c[c.length-1]===" "&&c.trim()) c=c.slice(1,-1);   // `` `x` `` padding convention
+      out.push({t:1,v:c});
+      i=close+n;continue;
+    }
+    buf+=ch;i++;
+  }
+  if(buf)out.push({t:0,v:buf});
+  /* a shell command that itself contains backticks, written with single-backtick delimiters
+     (`socat file:`tty`,raw ...`, `for i in `seq 1 10`; do ...; done`): CommonMark splits it in two spans around the
+     inner command. When a bare word or short command is glued between two spans like that (no space on either
+     side of the inner backticks), show it as the one command the author meant. */
+  const SUB=/^[A-Za-z_$](?:[^`\n]{0,58}[^\s`])?$/,WORD=/^[A-Za-z_$][\w$.\/-]{0,40}$/;
+  for(let k=0;k+1<out.length;k++){
+    const a=out[k],b=out[k+1],c=out[k+2];
+    if(!a.t||b.t)continue;
+    if(c&&c.t&&((WORD.test(b.v)&&/[:=("'\/,;|&\s]$/.test(a.v))||(SUB.test(b.v)&&/[:=("'\s]$/.test(a.v)))&&/^[,;:)"'\/|&\s.]/.test(c.v)){
+      out.splice(k,3,{t:1,v:a.v+"`"+b.v+"`"+c.v});k--;continue;
+    }
+    /* the substitution closes the command (`kill -9 `pidof nginx``): the trailing `` is left over as literal text */
+    const m=/^([A-Za-z_$](?:[^`\n]{0,58}[^\s`])?)``(?!`)([\s\S]*)$/.exec(b.v);
+    if(m&&/[:=("'\s]$/.test(a.v)){
+      a.v=a.v+"`"+m[1]+"`";
+      if(m[2])b.v=m[2];else out.splice(k+1,1);
+      k--;
+    }
+  }
+  return out;
+}
+function fmt(t){   // emphasis on already-escaped text (code + links are stashed out before this runs)
+  t=t.replace(/\*\*(?=\S)([^\n]*?\S)\*\*(?!\*)/g,"<strong>$1</strong>");
+  /* not emphasis: globs and file names (*.c*, *.txt *.log, __init__.py), i.e. an opening marker followed by . or /
+     or a closing marker followed by .word */
+  t=t.replace(/(?<![\w_])__(?=[^\s.\/])([^\n_]*?\S)__(?![\w_]|\.\w)/g,"<strong>$1</strong>");
+  t=t.replace(/(?<![\w*\\])\*(?=[^\s*.\/\\])([^\n*]*?[^\s*\\])\*(?![\w*]|\.\w)/g,"<em>$1</em>");
+  t=t.replace(/(?<![\w_\\])_(?=[^\s_])([^\n_]*?[^\s_])_(?![\w_])/g,"<em>$1</em>");
+  t=t.replace(/~~(?=\S)([^\n~]*?\S)~~/g,"<del>$1</del>");
+  return t;
+}
+/* Markdown backslash escapes in prose. Windows and UNC paths must survive as written (\\10.10.14.7\share,
+   C:\Temp\*.log, HTB\$svc, C:\Users\<user>), so a backslash only counts as an escape when it is not part of a path:
+   "\\" is never collapsed, "\|" "\>" "\`" and a "\<name\>" pair always are, anything else only when the word it
+   sits in is not a path and the backslash is not glued between two path-like characters. true = the backslash stays. */
+const RE_ESC=/\\([`*_{}\[\]()#+\-.!|<>~$])/g;
+function escKeep(s,i,c){
+  const p=i>0?s[i-1]:"",n=s[i+2]||"";
+  if(p==="\\")return true;                                             // second half of "\\"
+  if(c==="`"||c==="|"||c===">")return false;
+  let a=i,b=i;while(a>0&&!/\s/.test(s[a-1]))a--;while(b<s.length&&!/\s/.test(s[b]))b++;
+  if(/\\\\|(?:^|[^A-Za-z0-9])[A-Za-z]:\\|\\[A-Za-z0-9]/.test(s.slice(a,b)))return true;   // the word is a Windows / UNC path
+  if(c==="<")return !/^\\<[^<>\n\\]{1,70}\\>/.test(s.slice(i,i+76))&&/[A-Za-z0-9]/.test(p);   // HTB\<user> stays, \<LHOST\> is an escape
+  if(c==="_")return false;                                             // snake\_case
+  return /[A-Za-z0-9.]/.test(p)&&/[A-Za-z0-9.]/.test(n);               // glued on both sides: Temp\*.log, HTB\$svc, ..\..
+}
+function inline(s,o){
+  s=String(s==null?"":s).replace(/[\u0001\u0002]/g,"");
+  const stash=[];const put=h=>{stash.push(h);return "\u0001"+(stash.length-1)+"\u0002";};
+  let t="";const segs=codeSpans(s);
+  segs.forEach((seg,k)=>{
+    if(!seg.t){t+=seg.v;return;}
+    /* click-to-copy only on a whole command: a span glued to text (an unrecovered fragment) is not offered */
+    const pv=k>0&&!segs[k-1].t?segs[k-1].v:"",nx=k+1<segs.length&&!segs[k+1].t?segs[k+1].v:"";
+    const whole=!/[A-Za-z0-9`$]$/.test(pv)&&!/^[A-Za-z0-9`$]/.test(nx);
+    const cls=(o&&o.cc&&whole?"cc":"")+(seg.v.length<=28?" nb":"");
+    t+=put('<code'+(cls.trim()?' class="'+cls.trim()+'"':'')+(o&&o.cc&&whole?' title="Click to copy"':'')+'>'+esc(seg.v)+"</code>");
+  });
+  t=t.replace(RE_ESC,(m,c,i,str)=>escKeep(str,i,c)?m:put(esc(c)));                         // markdown backslash escapes (prose only)
+  t=t.replace(/<(https?:\/\/[^\s<>]+)>/g,(m,u)=>put('<a '+aAttrs(u)+'>'+esc(u)+'</a>'));   // <https://autolink>
+  t=t.replace(/\[([^\]\n]+)\]\(\s*((?:https?:\/\/|obsidian:\/\/|mailto:|\/|#)(?:[^()\s]|\([^()\s]*\))*)\s*\)/g,
+    (m,tx,u)=>put('<a '+aAttrs(u)+'>'+fmt(esc(tx))+'</a>'));                               // [text](url) with one level of ( ) in the url
+  t=fmt(esc(t));
+  for(let d=0;d<4&&t.indexOf("\u0001")>=0;d++) t=t.replace(/\u0001(\d+)\u0002/g,(m,n)=>stash[+n]);
+  return t;
+}
+
+/* ---------- My target ----------
+   Six values the reader saves once (target IP, own IP, domain, user, password, hash). Two uses:
+   (1) the model is told the four public ones, and only WHETHER a password / hash is held (tgtSig), so the answer is
+       written for this target; the secrets themselves never leave the browser.
+   (2) command boxes show their placeholders filled with these values (tvFill). The command as the source wrote it
+       is one click away and stays what every other check (repeats, unverified, fill-in help) works on.
+   A placeholder is filled only when its meaning is certain: an unambiguous name (<target-ip>, <LHOST>, <user>),
+   or the answer's own "Fill in:" list says which value it takes. A bare <IP> is the target in a scan and the
+   attacker in a reverse shell, so without that it is left alone: an unfilled placeholder is safe, a wrong one is not. */
+const TKEY="kb-target",TF=["ip","me","domain","user","password","hash"];
+const TV_LABEL={ip:"target IP",me:"your IP",domain:"domain",user:"user",password:"password",hash:"hash"};
+let TGT={ip:"",me:"",domain:"",user:"",password:"",hash:""},TGT_VER=0;
+const TV_OFF=new Set();      // commands the reader switched back to the source's wording
+/* The question on screen can name another machine than the saved one (new box, panel not updated yet). What was
+   typed just now wins: one other IPv4 in the question is used as the target IP for that answer; with several the
+   target IP is not filled at all. null = no conflict, the saved value is used. */
+let TV_Q=null;
+function tvCtx(S){
+  TV_Q=null;
+  if(!S||!S.q||!TGT.ip)return;
+  const ips=[...new Set((String(S.q).match(/(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.]*\d)/g)||[]).filter(x=>x.split(".").every(p=>+p<256)))].filter(x=>x!==TGT.ip&&x!==TGT.me);
+  if(ips.length)TV_Q=ips.length===1?ips[0]:"";
+}
+function tgtLoad(){try{const o=JSON.parse(localStorage.getItem(TKEY)||"{}")||{};TF.forEach(f=>{TGT[f]=typeof o[f]==="string"?o[f].trim().slice(0,200):"";});}catch(e){}}
+function tgtSave(){try{if(tgtAny())localStorage.setItem(TKEY,JSON.stringify(TGT));else localStorage.removeItem(TKEY);}catch(e){}}
+function tgtAny(){return TF.some(f=>!!TGT[f]);}
+function tgtSig(){return tgtAny()?JSON.stringify([TGT.ip,TGT.me,TGT.domain,TGT.user,TGT.password?1:0,TGT.hash?1:0]):"";}
+function tgtParams(sig){
+  let a=null;try{a=JSON.parse(sig);}catch(e){}
+  if(!Array.isArray(a))return "";
+  const p=(k,v)=>v?"&"+k+"="+encodeURIComponent(String(v)):"";
+  return p("t_ip",a[0])+p("t_me",a[1])+p("t_dom",a[2])+p("t_user",a[3])+(a[4]?"&t_pw=1":"")+(a[5]?"&t_hash=1":"");
+}
+const TV_MAP=(function(){const m={},w={
+  ip:"target targetip targetipaddress targetaddress targethost targetmachine rhost rhosts victim victimip remoteip remotehost machineip boxip",
+  me:"lhost attacker attackerip attackingip attackerhost attackbox attackboxip yourip myip localip kali kaliip tun0 tun0ip yourtun0ip listenerip vpnip yourvpnip callbackip callbackhost",
+  domain:"domain domainname targetdomain addomain domainfqdn",
+  user:"user username usr targetuser domainuser validuser validusername account accountname",
+  password:"password pass passwd pwd userpassword plaintextpassword cleartextpassword validpassword",
+  hash:"hash nthash ntlmhash passwordhash nthashvalue"};
+  Object.keys(w).forEach(f=>w[f].split(" ").forEach(n=>{m[n]=f;}));return m;})();
+const TV_AMBIG=new Set("ip ipaddress ipaddr host hostip server serverip address".split(" "));
+/* $NAME is filled only for these upper-case names: $USER, $PWD, $HOME are real shell variables, and $password in a
+   PowerShell script is a variable of the script. */
+const TV_DOLLAR=new Set("IP TARGET TARGET_IP TARGETIP RHOST RHOSTS VICTIM_IP LHOST ATTACKER_IP DOMAIN PASSWORD HASH NTHASH NTLM_HASH".split(" "));
+const RE_TVTOK=/<([^<>\n]{1,40})>|\{\{\s*([^{}\n]{1,40}?)\s*\}\}|\{([A-Za-z][\w .-]{1,30})\}|\$\{?([A-Z][A-Z0-9_]{1,30})\}?/g;
+const RE_TVTAG=/(?:→|->|=>)\s*\**\s*yours\s*:?\s*\**\s*:?\s*(target ip|your ip|domain|user|password|hash)\b/i;
+function tvNorm(s){return String(s).toLowerCase().replace(/[^a-z0-9]/g,"");}
+/* which saved value a "Fill in:" entry stands for: [field, "t"] when the answer says so outright ("→ yours: target
+   IP"), [field, "h"] when its explanation only talks about the target or only about the reader's own machine */
+function tvField(e){
+  const x=String(e.expl||e.raw||""),m=RE_TVTAG.exec(x);
+  if(m){const k=m[1].toLowerCase();return [k==="target ip"?"ip":k==="your ip"?"me":k,"t"];}
+  const l=x.toLowerCase();
+  const me=/\b(your (?:own |attacker |attack |attacking |kali |local |vpn |tun0 )*(?:ip|machine|host|box|listener)|attacker|attacking|tun0|listener|lhost|kali)\b/.test(l);
+  const tg=/\b(target|victim|remote host|rhost|domain controller)\b/.test(l);
+  return me&&!tg?["me","h"]:tg&&!me?["ip","h"]:null;
+}
+/* the saved value for a placeholder of that name. A hash saved as LM:NT is split when the command asks for the
+   halves separately (<LMHASH>:<NTHASH>); an LM half that was not saved is left as a placeholder, never made up. */
+function tvVal(f,n){
+  if(f==="ip"&&TV_Q!=null&&TGT.ip)return TV_Q;
+  const v=TGT[f]||"";
+  if(f!=="hash"||!v)return v;
+  const lm=/lm/.test(n),nt=/nt/.test(n.replace(/ntlm/g,"")),two=v.split(":");
+  if(lm&&!nt)return two.length===2?two[0]:"";
+  if(nt&&!lm)return two.length===2?two[1]:v;
+  return v;
+}
+function tvmOf(code,fill){
+  const tvm=[];
+  matchFill(code,fill).forEach(e=>{const f=tvField(e);if(f)e.keys.forEach(k=>{if(k.length<=60)tvm.push([k,f[0],f[1]]);});});
+  return tvm;
+}
+/* raw command -> {segs:[{v,f,tok}], n, text} with the saved values in place of its placeholders, or null when
+   nothing in it can be filled */
+function tvFill(raw,tvm){
+  if(!raw||!tgtAny())return null;
+  const tag={},heur={};
+  (tvm||[]).forEach(x=>{if(Array.isArray(x)&&TV_LABEL[x[1]])(x[2]==="t"?tag:heur)[tvNorm(x[0])]=x[1];});
+  const hits=[],low=raw.toLowerCase();let m;
+  RE_TVTOK.lastIndex=0;
+  while((m=RE_TVTOK.exec(raw))){
+    const inner=m[1]!=null?m[1]:m[2]!=null?m[2]:m[3]!=null?m[3]:m[4],n=tvNorm(inner);
+    if(!n)continue;
+    if(m[4]!=null){
+      if(!TV_DOLLAR.has(m[4]))continue;
+      if(new RegExp("(^|[\\s;(])(?:export\\s+|set\\s+|local\\s+)?\\$?"+m[4]+"\\s*=").test(raw))continue;   // the command sets this variable itself
+    }
+    else if(m[1]!=null&&(/^[\/!?]|\/$|=/.test(inner)||low.indexOf("</"+inner.toLowerCase())>=0))continue;   // <user>…</user>, </user>, <a href=…> are markup, not placeholders
+    let f=tag[n]||TV_MAP[n]||null;
+    if(!f&&TV_AMBIG.has(n)){
+      const before=low.slice(Math.max(0,m.index-8),m.index);
+      f=/lhost[=\s:]+$/.test(before)?"me":/rhosts?[=\s:]+$/.test(before)?"ip":(heur[n]||null);
+    }
+    const v=f?tvVal(f,n):"";
+    if(!v)continue;
+    hits.push([m.index,m.index+m[0].length,f,m[0],v]);
+  }
+  /* an upper-case word the answer itself marked as one of the reader's values: DOMAIN/USER:PASSWORD@TARGET */
+  (tvm||[]).forEach(x=>{
+    if(!Array.isArray(x)||x[2]!=="t"||!/^[A-Z][A-Z0-9_]{1,30}$/.test(x[0])||!TGT[x[1]])return;
+    const re=new RegExp("(^|[^A-Za-z0-9_$<{-])("+x[0]+")(?![A-Za-z0-9_>}=-])","g");let k;
+    while((k=re.exec(raw))){
+      const a=k.index+k[1].length,b=a+x[0].length;
+      const v=tvVal(x[1],tvNorm(x[0]));
+      if(v&&!hits.some(h=>a<h[1]&&b>h[0]))hits.push([a,b,x[1],x[0],v]);
+      re.lastIndex=b;
+    }
+  });
+  if(!hits.length)return null;
+  hits.sort((a,b)=>a[0]-b[0]);
+  const segs=[];let at=0,text="";
+  hits.forEach(h=>{
+    if(h[0]<at)return;
+    if(h[0]>at){segs.push({v:raw.slice(at,h[0])});text+=raw.slice(at,h[0]);}
+    segs.push({v:h[4],f:h[2],tok:h[3]});text+=h[4];at=h[1];
+  });
+  if(at<raw.length){segs.push({v:raw.slice(at)});text+=raw.slice(at);}
+  return {segs:segs,n:segs.filter(x=>x.f).length,text:text};
+}
+/* put the saved values into every command box under root (or take them out again). Built with DOM nodes only, like
+   the command text itself, so a value can never be read as markup. */
+function tvApply(root){
+  if(!root)return;
+  root.querySelectorAll(".cblock").forEach(box=>{
+    const code=box.querySelector("code[data-ci]");if(!code)return;
+    if(code._raw==null)code._raw=code.textContent;
+    const raw=code._raw,off=TV_OFF.has(raw.trim()),sig=TGT_VER+"|"+(off?1:0)+"|"+TV_Q+"|"+(box.dataset.tvm||"");
+    if(box._tvSig===sig)return;
+    box._tvSig=sig;
+    let tvm=null;try{tvm=box.dataset.tvm?JSON.parse(box.dataset.tvm):null;}catch(e){}
+    const r=tvFill(raw,tvm);let btn=box.querySelector(".cb-tv");
+    if(!r){if(btn)btn.remove();box.classList.remove("tv");if(code.textContent!==raw)code.textContent=raw;return;}
+    if(!btn){
+      btn=document.createElement("button");btn.type="button";btn.className="cb-tv";
+      const cp=box.querySelector(".copybtn");if(!cp)return;cp.parentNode.insertBefore(btn,cp);
+    }
+    btn.setAttribute("aria-pressed",String(!off));
+    btn.innerHTML=ic("target");btn.appendChild(document.createTextNode(off?"Use my target":"Your target"));
+    btn.title=off?"Put your saved target details into this command":"Your saved target details are filled in ("+r.n+" place"+(r.n>1?"s":"")+"). Click to see the command as the source wrote it.";
+    box.classList.toggle("tv",!off);
+    code.textContent=off?raw:"";
+    if(off)return;
+    r.segs.forEach(x=>{
+      if(!x.f){code.appendChild(document.createTextNode(x.v));return;}
+      const k=document.createElement("mark");k.className="tv";k.textContent=x.v;k.title=x.tok+" → "+TV_LABEL[x.f]+(x.f==="ip"&&TV_Q?" (the IP in your question; My target has "+TGT.ip+")":" (from My target)");code.appendChild(k);
+    });
+  });
+}
+function tgtSync(){
+  const any=tgtAny(),b=$("#tgtbtn");if(!b)return;
+  b.classList.toggle("on",any);
+  $("#tgtlab").textContent=any?(TGT.ip||TGT.domain||TGT.user||"My target"):"My target";
+  document.querySelectorAll("#tgt input[data-tf]").forEach(i=>{if(document.activeElement!==i)i.value=TGT[i.dataset.tf]||"";});
+}
+/* a value changed: save it, and redraw the answer on screen with the new values (no new model call) */
+function tgtChanged(){
+  TGT_VER++;tgtSave();tgtSync();
+  const S=shown();
+  if(S&&S.acc&&!S.special&&$("#ovbody").children.length){
+    if(S.done){S.prev=[];draw(S);}else{tvCtx(S);tvApply($("#ovbody"));}
+    applyClamp(S);
+  }
+}
+
+/* ---------- placeholder fill-in ----------
+   Parse the model's "Fill in:" list into entries; each command box then shows ONLY the placeholders it uses.
+   Entries that match no command are listed under "Other placeholders" at the end, so none is ever dropped. */
+const RE_FILL=/^\s*\*\*\s*fill[\s-]?in\s*:?\s*\*\*:?\s*$/i;
+const RE_PH=/<[^<>\n]{1,70}>|\{\{[^}\n]{1,70}\}\}|\$\{?[A-Za-z_][A-Za-z0-9_]{1,40}\}?/g;
+function unescMd(s){return s.replace(RE_ESC,(m,c,i,str)=>escKeep(str,i,c)?m:c);}
+function _norm(p){return (p||"").replace(/[`*<>{}\[\]$\\]/g,"").trim().toLowerCase();}
+function fillEntry(it){
+  let rest=it;const labels=[];
+  for(;;){
+    let m=/^\s*\*\*(.+?)\*\*(?!\*)/.exec(rest),lab=null;
+    if(m)lab=m[1]; else{m=/^\s*(`+)([\s\S]+?)\1(?!`)/.exec(rest); if(m)lab=m[2];}
+    if(lab==null)break;
+    labels.push(lab.replace(/^`+|`+$/g,"").replace(/\s*:\s*$/,"").trim());
+    rest=rest.slice(m[0].length);
+    const sep=/^\s*(?:\/|,|or|and|&)\s*(?=\*\*|`)/i.exec(rest);
+    if(sep){rest=rest.slice(sep[0].length);continue;}
+    break;
+  }
+  if(!labels.length){const m=/^([^:]{1,60}):\s+(.*)$/.exec(it); if(m){labels.push(m[1].trim());rest=m[2];}}
+  rest=rest.replace(/^\s*(?::|[–—]|-(?=\s))\s*/,"");   // one separator only: "-t sets ..." and "-1 keeps ..." keep their dash
+  const keys=[];const add=k=>{k=(k||"").trim();if(k&&keys.indexOf(k)<0)keys.push(k);};
+  labels.forEach(l=>{
+    const u=unescMd(l);
+    [l,u].forEach(x=>{add(x);x.split(/\s+\/\s+|,\s+/).forEach(add);(x.match(RE_PH)||[]).forEach(p=>{if(!/:\/\//.test(p))add(p);});});
+  });
+  return {label:labels.map(unescMd).join(" / "),keys:keys,expl:rest,raw:it,used:false};
+}
+function keyHit(code,key,ci){
+  if(!key)return false;
+  const e=key.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  try{return new RegExp((/^\w/.test(key)?"(^|[^A-Za-z0-9_])":"")+e+(/\w$/.test(key)?"(?![A-Za-z0-9_])":""),ci?"i":"").test(code);}catch(x){return false;}
+}
+function keyForms(k){   // the same placeholder written in the other bracket styles
+  const n=k.replace(/^[<{\[$]+|[>}\]]+$/g,"");
+  if(n.length<2||!/^[\w .\/:-]+$/.test(n))return [k];
+  const f=[k,"<"+n+">","{{"+n+"}}","{"+n+"}","["+n+"]","$"+n,"${"+n+"}"];
+  return f;
+}
+/* which fill-in entries apply to THIS command. Exact-case literal match first (<IP> and <ip> are different
+   entries); then a case-insensitive / other-bracket-style match, unless another entry already matched that
+   same name exactly. */
+function matchFill(code,ents){
+  const out=[];if(!ents||!ents.length||!code)return out;
+  const exact=ents.filter(e=>e.keys.some(k=>(k.length>1||/\W/.test(k))&&k.length>=2&&keyHit(code,k,false)));
+  const exN=new Set();exact.forEach(e=>e.keys.forEach(k=>{if(keyHit(code,k,false))exN.add(_norm(k));}));
+  ents.forEach(e=>{
+    if(exact.indexOf(e)>=0){out.push(e);return;}
+    const ok=e.keys.some(k=>{const n=_norm(k);if(n.length<2||exN.has(n))return false;return keyForms(k).some(f=>f.length>=2&&keyHit(code,f,true));});
+    if(ok)out.push(e);
+  });
+  return out;
+}
+function fillList(ents){
+  return "<ul>"+ents.map(e=>"<li>"+(e.label?"<code>"+esc(e.label)+"</code> — "+inline(e.expl):inline(e.raw))+"</li>").join("")+"</ul>";
+}
+
+/* structural backstop: a prose line that is actually a standalone shell command -> box it, never
+   show a command as plain text. High precision: needs a binary + a flag AND no English prose words
+   outside quotes (so "use hashcat -m 1000 to crack" stays prose; a bare "hashcat -m5600 ... --force"
+   line gets boxed). Returns the command string or null. */
+function _bareCmd(ln){
+  const s=ln.trim();
+  if(s.length<6) return null;
+  if(!/^[A-Za-z0-9][\w.\/-]*(\s|$)/.test(s)) return null;    // starts with a binary-ish token
+  if(!/(^|\s)-{1,2}[A-Za-z]/.test(s)) return null;           // has at least one flag
+  if(/[.!?]\s+[A-Z]/.test(s)) return null;                   // looks like it contains a sentence
+  if(/[A-Za-z0-9)"'][.!?:]$/.test(s)) return null;           // ends like a sentence
+  const first=s.split(/\s+/)[0];
+  if(/^[A-Z][a-z]+$/.test(first)) return null;               // "Nmap -p- covers ..." = a sentence about the tool
+  const noq=s.replace(/'[^']*'|"[^"]*"|`[^`]*`/g," ")        // strip quoted args,
+             .replace(/(^|\s)-{1,2}[A-Za-z][\w-]*/g," ")     // flags (so "-a" doesn't match "a"),
+             .replace(/\S*[\/=:]\S*/g," ");                  // and paths / key=val / url tokens
+  if(/\b(the|to|is|are|was|were|use|using|run|running|your|you|its|for|and|of|with|then|this|that|how|do|does|did|when|if|will|would|can|could|should|first|next|note|see|where|which|what|crack|dump|scan|enumerate|means|needs|goes|replace|example|returns|shows|gives|covers|every|stays|gets|by|from|into)\b/i.test(noq)) return null;
+  /* three or more plain lowercase words that are not the argument of a flag = prose, not a command */
+  const tk=s.replace(/'[^']*'|"[^"]*"/g,"Q").split(/\s+/);let plain=0;
+  for(let i=1;i<tk.length;i++){ if(/^[a-z]{3,}$/.test(tk[i])&&!/^-/.test(tk[i-1])) plain++; }
+  if(plain>=3) return null;
+  return s;
+}
+
+/* ---------- offline markdown renderer: blocks ---------- */
+const RE_LABEL=/^\s*(\*\*[^*]+:\s*\*\*|\*\*[^*]+\*\*\s*:)\s*$/;        // a bold "Label:" line with nothing after it
+const RE_HR=/^\s{0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
+const RE_H=/^\s{0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/;
+const RE_LI=/^(\s*)([-*+]|\d{1,9}[.)])([ \t]+)(\S.*)$/;
+const RE_WARN=/^\s*⚠/;
+const RE_Q=/^\s{0,3}>\s?(.*)$/;
+function fenceOpen(t){
+  const m=/^(\s*)(`{3,}|~{3,})(.*)$/.exec(t);if(!m)return null;
+  if(m[2][0]==="`"&&m[3].indexOf("`")>=0)return null;
+  return {ind:m[1].length,ch:m[2][0],n:m[2].length,lang:(m[3].trim().split(/\s+/)[0]||"")};
+}
+function fenceClose(t,f){const m=/^\s*(`{3,}|~{3,})\s*$/.exec(t);return !!m&&m[1][0]===f.ch&&m[1].length>=f.n;}
+function isSep(t){return /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(t)&&t.indexOf("|")>=0;}
+function splitRow(t){   // split a table row on | but not inside `code` and not on \|
+  t=t.trim();const cells=[];let cur="",i=(t[0]==="|"?1:0);
+  while(i<t.length){
+    const ch=t[i];
+    if(ch==="\\"&&t[i+1]==="|"){cur+="|";i+=2;continue;}
+    if(ch==="`"){
+      let n=1;while(t[i+n]==="`")n++;
+      let j=i+n,close=-1;
+      while(j<t.length){ if(t[j]==="`"){let m=1;while(t[j+m]==="`")m++; if(m===n){close=j;break;} j+=m;} else j++; }
+      if(close>=0){cur+=t.slice(i,close+n).replace(/\\\|/g,"|");i=close+n;continue;}
+      cur+=t.slice(i,i+n);i+=n;continue;
+    }
+    if(ch==="|"){cells.push(cur.trim());cur="";i++;continue;}
+    cur+=ch;i++;
+  }
+  if(cur.trim()!==""||!cells.length)cells.push(cur.trim());
+  return cells;
+}
+/* A = [{t:text,i:source line index}]. Every element that can carry a source chip registers itself in
+   st.slots[line] so citations can be attached to the block they support. */
+function parseBlocks(A,st){
+  const out=[];let p=0;const N=A.length;
+  const blank=k=>A[k].t.trim()==="";
+  const lead=s=>/^[ \t]*/.exec(s)[0].replace(/\t/g,"    ").length;
+  const nb=(k,maxB)=>{let b=0;while(k<N&&blank(k)){b++;k++;}return (k<N&&b<=maxB)?k:-1;};
+  const slot=(a,o)=>{if(a.i>=0)st.slots[a.i]=o;return o;};
+  const mkWarn=a=>slot(a,{k:"warn",text:a.t.trim(),cites:[]});
+  function fence(k){
+    const f=fenceOpen(A[k].t),buf=[];let j=k+1,closed=false;
+    while(j<N){if(fenceClose(A[j].t,f)){closed=true;break;}buf.push(A[j].t);j++;}
+    const strip=s=>{let n=0;while(n<f.ind&&s[n]===" ")n++;return s.slice(n);};   // CommonMark: drop only the opener's indent
+    const node={k:"code",lang:f.lang,code:buf.map(strip).join("\n"),cites:[],fenced:true,open:!closed};
+    const last=closed?j:j-1;
+    for(let x=k;x<=last&&x<N;x++)slot(A[x],node);
+    return {node:node,end:closed?j+1:j};
+  }
+  function warnAfter(node){   // a "⚠ ..." line right after a command box belongs to that box
+    const k=nb(p,1);if(k<0||!RE_WARN.test(A[k].t)||node.warnBot)return;
+    const k2=nb(k+1,1);
+    if(k2>=0&&fenceOpen(A[k2].t)&&/:\s*$/.test(A[k].t))return;   // ends with ":" and a box follows -> it introduces the NEXT box
+    node.warnBot=mkWarn(A[k]);p=k+1;
+  }
+  function list(){
+    const m0=RE_LI.exec(A[p].t),ind=lead(m0[1]),ordered=/\d/.test(m0[2]);
+    const node={k:"list",ordered:ordered,start:ordered?parseInt(m0[2],10):1,items:[]};let hadBox=false;
+    for(;;){
+      const m=RE_LI.exec(A[p].t),off=m[1].length+m[2].length+m[3].length;
+      const dei=s=>{let n=0;while(n<off&&(s[n]===" "||s[n]==="\t"))n++;return s.slice(n);};
+      const C=[{t:m[4],i:A[p].i}];p++;
+      while(p<N){                                   // indented continuation: text, nested list, indented fence
+        if(blank(p)){const k=nb(p,2);if(k>=0&&lead(A[k].t)>=ind+2){while(p<k){C.push({t:"",i:A[p].i});p++;}continue;}break;}
+        if(lead(A[p].t)<ind+2)break;
+        const fo=fenceOpen(A[p].t);
+        if(!fo){C.push({t:dei(A[p].t),i:A[p].i});p++;continue;}
+        /* a fence under the item: take off only what the OPENER line is indented by (at most the marker width,
+           spaces only), from every line alike, so indentation and tabs inside the command stay byte-exact */
+        let sp=0;while(sp<off&&A[p].t[sp]===" ")sp++;
+        const def=s=>{let n=0;while(n<sp&&s[n]===" ")n++;return s.slice(n);};
+        C.push({t:def(A[p].t),i:A[p].i});p++;hadBox=true;
+        while(p<N){const cl=fenceClose(A[p].t,fo);C.push({t:def(A[p].t),i:A[p].i});p++;if(cl)break;}
+      }
+      for(;;){                                      // flush-left fence (+ its ⚠ line) that belongs to this item
+        let k=nb(p,1);if(k<0)break;
+        let wk=-1;
+        if(RE_WARN.test(A[k].t)){const k2=nb(k+1,1);if(k2>=0&&fenceOpen(A[k2].t)){wk=k;k=k2;}else break;}
+        const fo=fenceOpen(A[k].t);if(!fo)break;
+        let e=k+1;while(e<N&&!fenceClose(A[e].t,fo))e++;
+        let end=e<N?e+1:e;
+        const kw=nb(end,1);
+        if(kw>=0&&RE_WARN.test(A[kw].t)){const k3=nb(kw+1,1);if(!(k3>=0&&fenceOpen(A[k3].t)&&/:\s*$/.test(A[kw].t)))end=kw+1;}
+        const noBlank=(wk>=0?wk:k)===p;
+        const kn=nb(end,2);let cont=false;
+        if(kn>=0){const mm=RE_LI.exec(A[kn].t);cont=!!mm&&Math.abs(lead(mm[1])-ind)<2&&(/\d/.test(mm[2])===ordered);}
+        let lt="";for(let x=C.length-1;x>=0;x--){if(C[x].t.trim()){lt=C[x].t;break;}}
+        if(!(noBlank||cont||hadBox||/:\s*(\*\*)?\s*$/.test(lt)))break;
+        while(p<end){C.push(A[p]);p++;}
+        hadBox=true;
+      }
+      node.items.push({kids:parseBlocks(C,st)});
+      const kn=nb(p,2);if(kn<0)break;
+      const mm=RE_LI.exec(A[kn].t);
+      if(!mm||Math.abs(lead(mm[1])-ind)>=2||(/\d/.test(mm[2])!==ordered))break;
+      p=kn;
+    }
+    return node;
+  }
+  while(p<N){
+    const a=A[p],t=a.t;let m;
+    if(t.trim()===""){p++;continue;}
+    if(fenceOpen(t)){const r=fence(p);p=r.end;warnAfter(r.node);out.push(r.node);continue;}
+    if(RE_FILL.test(t)){   // standalone "Fill in:" block -> distributed per command, not shown in place
+      p++;                 // (parsed here, by the block parser, so a look-alike inside a code fence is never taken for one)
+      while(p<N){
+        const fm=/^\s*[-*+]\s+(.*)$/.exec(A[p].t);
+        if(fm){st.fill.push(fillEntry(fm[1]));p++;}
+        else if(blank(p)&&p+1<N&&/^\s*[-*+]\s+/.test(A[p+1].t))p++;
+        else break;
+      }
+      continue;
+    }
+    if(RE_HR.test(t)){out.push({k:"hr"});p++;continue;}
+    if((m=RE_H.exec(t))){out.push({k:"h",level:m[1].length,text:m[2]});p++;continue;}
+    if(t.indexOf("|")>=0&&p+1<N&&isSep(A[p+1].t)){
+      const node={k:"table",head:splitRow(t),hs:slot(a,{cites:[]}),rows:[],al:splitRow(A[p+1].t).map(c=>/^:-+:$/.test(c)?"center":/-:$/.test(c)?"right":"")};
+      p+=2;
+      while(p<N&&!blank(p)&&A[p].t.indexOf("|")>=0&&!fenceOpen(A[p].t)){
+        const c=splitRow(A[p].t);
+        if(c.some(x=>x!==""))node.rows.push(slot(A[p],{cells:c,cites:[]}));   // rows whose cells are all empty are skipped
+        p++;
+      }
+      out.push(node);continue;
+    }
+    if(RE_WARN.test(t)){
+      const k=nb(p+1,1);
+      if(k>=0&&fenceOpen(A[k].t)){const w=mkWarn(a),r=fence(k);r.node.warnTop=w;p=r.end;warnAfter(r.node);out.push(r.node);continue;}
+      out.push(mkWarn(a));p++;continue;
+    }
+    if((m=RE_Q.exec(t))){
+      const C=[];while(p<N&&(m=RE_Q.exec(A[p].t))){C.push({t:m[1],i:A[p].i});p++;}
+      out.push({k:"quote",kids:parseBlocks(C,st)});continue;
+    }
+    if(RE_LI.exec(t)){out.push(list());continue;}
+    const bc=_bareCmd(t);
+    if(bc){out.push(slot(a,{k:"code",lang:"",code:bc,cites:[],bare:true}));p++;continue;}   // a command leaked into bare prose -> box it
+    out.push(slot(a,{k:"p",text:t.trim(),cites:[]}));p++;
+  }
+  return out;
+}
+
+/* ---------- source cards, chips ---------- */
+function isNote(h){return !!h&&(h.origin==="notes"||h.origin==="course");}
+function srcName(h){if(!h)return "source";if(h.origin==="notes")return "your notes";if(h.origin==="course")return "your course notes";return h.source||domainOf(h.url)||"source";}
+function srcSub(h){if(!isNote(h))return "";return String(h.title||"").split(" — ")[0].trim();}
+function hue(s){let x=7;for(let i=0;i<s.length;i++)x=(x*31+s.charCodeAt(i))>>>0;return x%360;}
+function fav(h){
+  const n=srcName(h);const ch=h&&h.origin==="notes"?"N":h&&h.origin==="course"?"C":((n.match(/[A-Za-z0-9]/)||["•"])[0].toUpperCase());
+  return '<i class="fav" style="--h:'+(isNote(h)?140:hue(n))+'">'+esc(ch)+'</i>';
+}
+function snippet(h){   // plain-prose teaser for rail / popover (the full preview stays on the card in "Show all")
+  let p=String(h.preview||"");const hp=String(h.heading_path||"");if(hp&&p.indexOf(hp)===0)p=p.slice(hp.length);
+  const table=/(^|\n)\s*\|/.test(p)||/\|\s*:?-{3,}|-{3,}:?\s*\|/.test(p);
+  p=p.replace(/(```|~~~)[\w+-]*/g," ")
+     .replace(/\{%[^%]*%\}/g," ")                                   // {% hint style="warning" %} template tags
+     .replace(/\[?!\[[^\]]*\]\]?(?:\([^)\s]*\)?)?/g," ")            // images and badge links, also when cut off mid-url
+     .replace(/\[([^\]]*)\]\([^)\s]*\)/g,"$1")                      // [text](url) -> text
+     .replace(/[-=_~+|]{3,}/g," ")                                  // rules, table borders, banner lines
+     .replace(/(^|\n)\s*>+\s?/g,"$1")                               // quote marks
+     .replace(/[`*]+|^\s*#+\s*|\s#+\s/g," ");
+  if(table)p=p.replace(/(^|\s)\|(?=\s|$)/g,"$1");                   // cell separators of a table row (a shell pipe is left alone)
+  p=p.replace(/\s+/g," ").trim();
+  if((p.match(/[A-Za-z]/g)||[]).length<20){                         // nothing readable left: fall back to the section name
+    const leaf=hp.split(" > ").pop().replace(/[`*_#]+/g," ").replace(/\s+/g," ").trim();
+    if(leaf&&leaf!==String(h.title||"").trim())return leaf;
+  }
+  return p;
+}
+function otag(h){
+  return h.origin==="notes"?'<span class="otag otag-notes">your notes</span>':h.origin==="course"?'<span class="otag otag-notes">your course notes</span>':
+    h.origin==="tool"?'<span class="otag otag-tool">tool</span>':h.origin==="web"?'<span class="otag otag-web">web</span>':h.origin==="caveat"?'<span class="otag otag-web">⚠ caveat</span>':'';
+}
+// Source-age badge from repo_date. CAVEAT: repo_date is the source REPO's last-commit date
+// (ingest.py runs `git log -1` with NO path), not the individual page's — so this flags DEAD repos
+// (e.g. Mimikatz, 2020) but a stale page inside an actively-committed repo (HackTricks commits daily)
+// still reads fresh. A per-file re-stamp (`git log -1 -- <path>`) would fix that later. Scraped
+// webdocs carry the SCRAPE date, so they read ~fresh and never trip the threshold — their true
+// upstream age is unknown, not asserted. The badge only ADDS a warning; it never claims freshness.
+function _months(rd){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(rd||"");if(!m)return -1;return (new Date()-new Date(+m[1],+m[2]-1,+m[3]))/(1000*60*60*24*30.44);}
+function _staleBadge(rd){
+  if(!rd||rd==="unknown") return '';
+  const months=_months(rd);
+  if(months<0) return '<span class="b">updated '+esc(rd)+'</span>';
+  if(months>=12) return '<span class="b stale2">⚠⚠ '+esc(rd)+' · '+(Math.round(months/12*10)/10)+'y old</span>';
+  if(months>=6)  return '<span class="b stale">⚠ '+esc(rd)+' · '+Math.floor(months)+'mo old</span>';
+  return '<span class="b">updated '+esc(rd)+'</span>';
+}
+function isOld(h){return !!h&&(h.maintained===false||_months(h.repo_date)>=6);}
+function unmBadge(h){return h.maintained===false?'<span class="b unmaint">unmaintained</span>':'';}
+
+/* Which card does a citation point at?  "bi" (the card's index in the model's input) when the server sends it,
+   else the card whose URL equals citation.source (heading match breaks ties between chunks of one page), else title. */
+function resolveCard(c,hits){
+  if(!c||!hits||!hits.length)return -1;
+  let ku=-1,sc=-1;
+  hits.forEach((h,k)=>{
+    if(!h||!c.source||h.url!==c.source)return;
+    let s=1;if(h.heading_path&&c.title&&c.title.slice(-h.heading_path.length)===h.heading_path)s+=4;
+    if(h.origin!=="caveat")s+=1;
+    if(s>sc){sc=s;ku=k;}
+  });
+  let kb=-1;
+  if(c.index!=null)kb=hits.findIndex(h=>h&&h.bi!=null&&h.bi===c.index);
+  if(kb>=0&&(ku<0||!c.source||hits[kb].url===c.source))return kb;
+  if(ku>=0)return ku;
+  if(c.title)return hits.findIndex(h=>h&&((h.heading_path&&c.title.slice(-h.heading_path.length)===h.heading_path)||(h.title&&h.title===c.title)));
+  return -1;
+}
+/* one pill per block: first source's short name, "+N" for the rest. ids: "k" = card index, "cN" = citation
+   with no matching card (still linked to its own source url). */
+function chipHTML(ids,S,head){
+  if(!ids||!ids.length||!S)return "";
+  const f=ids[0];let name,sub="",url,old=false,fv;
+  if(f[0]==="c"){const c=S.cites[+f.slice(1)]||{};name=domainOf(c.source)||"source";url=c.source;fv='<i class="fav" style="--h:'+hue(name)+'">'+esc((name.match(/[A-Za-z0-9]/)||["•"])[0].toUpperCase())+'</i>';}
+  else{const h=S.hits[+f];name=srcName(h);sub=srcSub(h);url=h.url;fv=fav(h);}
+  ids.forEach(id=>{if(id[0]!=="c"&&isOld(S.hits[+id]))old=true;});
+  const lab=name+(sub?" · "+sub:"")+(ids.length>1?" (+"+(ids.length-1)+")":"")+" — source";
+  /* a no-break space ties the chip to the last word of its block, so it never wraps onto a line of its own */
+  return (head?'':' ')+'<a class="chip'+(old?' old':'')+'" '+aAttrs(url)+' data-c="'+esc(ids.join(","))+'" aria-label="'+esc(lab)+'" aria-haspopup="true">'+fv+
+    '<span class="cn">'+esc(name)+'</span>'+(sub?'<span class="cs">'+esc(sub)+'</span>':'')+(ids.length>1?'<span class="cx">+'+(ids.length-1)+'</span>':'')+'</a>';
+}
+
+/* ---------- citation placement ----------
+   Citations are kept OUT of the answer text (so they can never end up inside a command): each one remembers the
+   character offset at which it arrived. Old servers send a citation BEFORE the text it supports, new servers right
+   AFTER it. Either way the chip is attached to the END of the supported block (paragraph / bullet / table row /
+   warning; a command box shows it in its header strip, never inside the code). */
+function isNewContract(S){
+  if(S.sawStatus||S.valNew)return true;
+  if(S.hits.some(h=>h&&h.bi!=null))return true;
+  if(S.done&&S.cites.length&&S.cites.some(c=>c.off>=S.acc.replace(/\s+$/,"").length))return true;   // a citation after the last word can only be "after"
+  return false;
+}
+function placeCites(S,src,slots,done){
+  if(!S||!S.cites.length)return;
+  const lines=src.split("\n"),starts=[];let o=0;
+  for(let i=0;i<lines.length;i++){starts.push(o);o+=lines[i].length+1;}
+  const isNew=isNewContract(S);
+  const fwd=k=>{for(;k<lines.length;k++)if(slots[k])return slots[k];return null;};
+  const back=k=>{for(;k>=0;k--)if(slots[k])return slots[k];return null;};
+  S.cites.forEach((c,ci)=>{
+    if(c.off>src.length)return;                                   // its text is not on screen yet
+    let L=lines.length-1;while(L>0&&starts[L]>c.off)L--;
+    const col=c.off-starts[L],ln=lines[L]||"",before=ln.slice(0,col).trim(),after=ln.slice(col).trim();
+    let s=null;
+    if(before&&after)s=slots[L]||(isNew?back(L-1):fwd(L+1));
+    else if(isNew)s=before?(slots[L]||back(L-1)):back(L-1);
+    else s=after?(slots[L]||fwd(L+1)):fwd(L+1);
+    if(!s){ if(!done&&!isNew)return; s=isNew?fwd(L):back(L); }     // old contract mid-stream: wait for the supported text
+    if(!s)return;
+    const k=resolveCard(c,S.hits),id=k>=0?String(k):"c"+ci;
+    if(k<0&&s.cites.some(x=>x[0]==="c"&&(S.cites[+x.slice(1)]||{}).source===c.source))return;
+    if(s.cites.indexOf(id)<0)s.cites.push(id);
+  });
+}
+
+/* ---------- document builder ---------- */
+/* A lead that came back as one long bold run ("**To do X, use **ffuf** ... .**", seen in 19 of 28 fresh answers) is
+   shown plain: only the outer ** pair goes, the bold term inside stays, no word is touched. Without this the nested
+   form rendered with literal ** on screen. A short bold term at the start ("**Kerberoasting** is ...") is left alone. */
+function unwrapLead(t){
+  if(!/^\*\*\S/.test(t))return t;
+  const re=/\*\*/g;re.lastIndex=2;let k,inner=false;
+  while((k=re.exec(t))){
+    const i=k.index;
+    if((t.slice(0,i).split("`").length-1)%2)continue;                    // ** inside inline code is not markup
+    const opens=/[\s(\["'“]/.test(t[i-1]||" ")&&/\S/.test(t[i+2]||" ");   // "... a **term": opens a bold term inside the run
+    if(inner){inner=false;continue;}
+    if(opens){inner=true;continue;}
+    return i-2>=60?t.slice(2,i)+t.slice(i+2):t;                          // the run's own closing **: 60+ characters is a bolded sentence, not a term
+  }
+  return t;
+}
+function leadHTML(t,S){
+  /* one soft highlight on the lead's first sentence — only when the split is provably safe (outside code,
+     bold, links and brackets, not after an abbreviation); otherwise no highlight at all. */
+  t=unwrapLead(t);
+  let cut=-1;const re=/[.!?](?:\*\*|["')\]])*(?=\s+["'(\[]?[A-Z*`])/g;let m;   // a sentence end, plus a closing ** or quote that belongs to it
+  while((m=re.exec(t))){
+    const pre=t.slice(0,m.index+m[0].length);
+    if(pre.length<20)continue;
+    if((pre.split("`").length-1)%2)continue;
+    if((pre.split("**").length-1)%2)continue;
+    if((pre.match(/[(\[]/g)||[]).length!==(pre.match(/[)\]]/g)||[]).length)continue;
+    if(/(?:\b(?:e\.g|i\.e|vs|etc|cf|approx|no|fig)|\b[A-Z])\.$/i.test(t.slice(0,m.index+1)))continue;
+    cut=m.index+m[0].length;break;
+  }
+  const cls="key"+(S&&(!S.markT||Date.now()-S.markT<900)?" kanim":"");
+  if(cut<0){
+    if(t.length>200||/[.!?]\S*\s+\S/.test(t)||(t.split("`").length-1)%2)return inline(t);   // several sentences but no safe split: no highlight
+    return '<mark class="'+cls+'">'+inline(t)+'</mark>';
+  }
+  if(cut>320)return inline(t);
+  return '<mark class="'+cls+'">'+inline(t.slice(0,cut))+'</mark>'+inline(t.slice(cut));
+}
+function normWS(s){return String(s||"").replace(/\s+/g," ").trim();}
+function gen(n,st){
+  const S=st.S,chip=o=>chipHTML(o.cites,S);
+  switch(n.k){
+    case "p": return '<p'+(n.lead?' class="lead"':/^\*\*[^*]+\*\*:?$/.test(n.text)?' class="lbl"':'')+'>'+(n.lead?leadHTML(n.text,S):inline(n.text))+chip(n)+'</p>';
+    case "h": return '<h'+n.level+'>'+inline(n.text)+'</h'+n.level+'>';
+    case "hr": return '<hr>';
+    case "warn": return '<div class="callout">'+inline(n.text)+chip(n)+'</div>';
+    case "quote": return '<blockquote>'+n.kids.map(k=>gen(k,st)).join("")+'</blockquote>';
+    case "list": return (n.ordered?'<ol'+(n.start!==1?' start="'+(n.start|0)+'"':'')+'>':'<ul>')+
+      n.items.map(it=>'<li>'+it.kids.map((k,j)=>(j===0&&k.k==="p")?'<div class="lit">'+inline(k.text)+chip(k)+'</div>':gen(k,st)).join("")+'</li>').join("")+(n.ordered?'</ol>':'</ul>');
+    case "table": {
+      const last=n.head.length-1,codes=[];
+      const cell=(c,i,r)=>{codeSpans(c).forEach(s=>{if(s.t)codes.push(s.v);});return inline(c,{cc:true})+(i===Math.max(last,r.cells.length-1)?chip(r):'');};
+      let h='<div class="tblw"><table><thead><tr>'+n.head.map((c,i)=>'<th'+(n.al[i]?' style="text-align:'+n.al[i]+'"':'')+'>'+inline(c)+(i===last?chip(n.hs):'')+'</th>').join("")+'</tr></thead><tbody>'+
+        n.rows.map(r=>'<tr>'+r.cells.map((c,i)=>'<td'+(n.al[i]?' style="text-align:'+n.al[i]+'"':'')+'>'+cell(c,i,r)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+      const ents=[];codes.forEach(c=>matchFill(c,st.fill).forEach(e=>{if(ents.indexOf(e)<0)ents.push(e);}));
+      if(ents.length){
+        ents.forEach(e=>{e.used=true;});
+        const fk="t"+(st.tb++),open=!!(S&&S.fillOpen.has(fk));
+        h+='<div class="tb-fill" data-fk="'+fk+'"><button type="button" class="cb-ph" aria-expanded="'+open+'">'+ents.length+' placeholder'+(ents.length>1?'s':'')+' in this table</button>'+
+          '<div class="cb-fill"'+(open?'':' hidden')+'>'+fillList(ents)+'</div></div>';
+      }
+      return h;
+    }
+    case "code": {
+      const id=st.cb++;st.codes.push(n.code);n._id=id;
+      const same=!!(n.sameOf&&typeof n.sameOf._id==="number"),shown=!!(same&&S&&S.sameOpen&&S.sameOpen.has(n.code.trim()));
+      const ents=matchFill(n.code,st.fill);ents.forEach(e=>{e.used=true;});
+      const fk="c"+id,open=!!(S&&S.fillOpen.has(fk));
+      const lang=/^[\w+#.-]{1,20}$/.test(n.lang||"")?n.lang:"";
+      const nc=normWS(n.code),cl=n.code.split("\n").map(normWS);
+      /* mark the box that holds an unverified command: a whole-line match when any box has one, else a substring */
+      const unv=!!(st.unver&&nc&&st.unver.some(u=>u.exact?cl.indexOf(u.c)>=0:nc.indexOf(u.c)>=0));
+      if(unv)st.unvHit++;
+      const cut=!!(n.open&&st.done);if(cut)st.cut++;    // the answer ended inside this fence: say so on the box itself
+      const hc=chipHTML(n.cites,S,true);
+      let h='<div class="cblock'+(n.bare?' bare':'')+(unv?' unv':'')+(cut?' cut':'')+(same?' same'+(shown?' shown':''):'')+'" data-cb="'+id+'" data-fk="'+fk+'"'+(n._tvm&&n._tvm.length?' data-tvm="'+esc(JSON.stringify(n._tvm))+'"':'')+'>';
+      if(n.warnTop)h+='<div class="cb-warn top">'+inline(n.warnTop.text)+chip(n.warnTop)+'</div>';
+      h+='<div class="cb-head">'+(same?'<button type="button" class="cb-same" data-to="'+n.sameOf._id+'" title="This command is already shown above. Click to jump to it.">↑ same command as above</button>'+
+          '<button type="button" class="cb-show" aria-expanded="'+shown+'" title="Show this copy of the command here as well">'+(shown?'Hide':'Show')+'</button>':'')+
+        '<span class="cb-lang">'+esc(lang)+'</span>'+hc+'<span class="cb-sp"></span>'+
+        (cut?'<span class="cb-cut" title="The answer stopped in the middle of this command — it is incomplete">✂ cut off<span class="w"> — incomplete</span></span>':'')+
+        (unv?'<span class="cb-unv" title="Not traceable to the retrieved sources">⚠<span class="w"> unverified</span></span>':'')+
+        (ents.length?'<button type="button" class="cb-ph" aria-expanded="'+open+'" title="What to put in the placeholders">'+ents.length+' placeholder'+(ents.length>1?'s':'')+'</button>':'')+
+        '<button type="button" class="copybtn" title="Copy to clipboard">Copy</button></div>';
+      h+='<pre><code data-ci="'+id+'">'+esc(n.code)+'</code></pre>';
+      if(ents.length)h+='<div class="cb-fill"'+(open?'':' hidden')+'>'+fillList(ents)+'</div>';
+      if(n.warnBot)h+='<div class="cb-warn">'+inline(n.warnBot.text)+chip(n.warnBot)+'</div>';
+      return h+'</div>';
+    }
+  }
+  return "";
+}
+function secOf(text){
+  const t=String(text).replace(/[`*_]/g,"");
+  if(/from your (course |own |htb )?notes/i.test(t))return "sn";
+  if(/🛠/.test(t)||/^[^A-Za-z]*tools?[^A-Za-z]*$/i.test(t))return "st";
+  return "";
+}
+/* src -> {blocks:[one html string per top-level block], codes:[exact command text per box]} */
+/* The closing "Example:" is left out when its command is character for character one already shown above (the
+   "For your situation" command, or a main command that has no placeholders): a second copy adds nothing. Nothing
+   else is ever removed. While the answer is still streaming the example stays hidden for as long as it is empty or
+   matches the start of an earlier command, so it never flashes up and disappears. A finished answer only loses a
+   COMPLETE example (closed fence, exact match): one that was cut off mid-way stays, so the cut-off notice still fires.
+   Citations that pointed at the example move to the copy that stays on screen. */
+function dropDupExample(nodes,st,done){
+  const n=nodes.length;if(n<2)return;
+  let ei=n-2;
+  const isEx=x=>x&&x.k==="p"&&/^\*\*\s*example\b[^*]*\*\*:?$/i.test(x.text);
+  if(!isEx(nodes[ei]))return;
+  const ex=nodes[ei+1];if(ex.k!=="code"||ex.warnTop||ex.warnBot)return;
+  if(done&&ex.open)return;
+  const c=(ex.open?ex.code.replace(/\n[ \t]*(?:`{1,2}|~{1,2})[ \t]*$/,""):ex.code).trim();   // mid-stream: a half-typed closing fence is not part of the command
+  const prev=[];
+  (function walk(ns){ns.forEach(x=>{if(x.k==="code")prev.push(x);else if(x.kids)walk(x.kids);else if(x.items)x.items.forEach(it=>walk(it.kids));});})(nodes.slice(0,ei));
+  const cf=(ex.open||!ex._tv?c:ex._tv.trim());                                               // as shown, with the reader's target values in
+  const keep=prev.find(p=>{const pc=p.code.trim(),pf=(p._tv||p.code).trim();return ex.open?(pc.indexOf(c)===0||pf.indexOf(c)===0):(c!==""&&(pc===c||pf===cf));});
+  if(!keep)return;
+  const lab=nodes[ei];
+  for(let i=0;i<st.slots.length;i++)if(st.slots[i]===ex||st.slots[i]===lab)st.slots[i]=keep;
+  nodes.splice(ei,2);
+}
+/* ---------- repeats (the model's most common fault: 20 of 28 audited answers printed a command twice) ----------
+   (1) A command written out inside a sentence AND boxed right under it: the sentence keeps its place and points at the
+       box ("the command below") instead of printing the command a second time. Only when exactly one inline span of
+       that sentence is a whole line of the box(es) directly under it, and it is a real command (two words or more).
+   (2) A command box that is character for character a box shown earlier in the answer: folded to one line ("same
+       command as above", with Show and Copy). The command is still in the page, just not printed twice.
+   Boxes under "From your notes" are never folded: those are the reader's own record of what they ran.
+   Nothing is deleted: every command stays on screen once, and the raw answer (Copy answer) is untouched. */
+function pointAtBox(text,lines){
+  const hits=codeSpans(text).filter(x=>x.t&&/\S\s+\S/.test(x.v)&&x.v.trim().length>=8&&lines.indexOf(normWS(x.v))>=0);
+  if(hits.length!==1)return text;
+  const raw="`"+hits[0].v+"`",at=text.indexOf(raw);
+  if(at<0||text.indexOf(raw,at+1)>=0)return text;                      // written with other delimiters, or more than once: leave it
+  const pre=text.slice(0,at),post=text.slice(at+raw.length);
+  /* the command is a sentence of its own ("... by that group. `find / -group x`"): the box under it says it all */
+  if(/(?:[.!?:]\s+|:\*\*\s+)$/.test(pre)&&/^\s*[.:;]?\s*$/.test(post)&&pre.replace(/[*\s:]/g,"").length>3)return pre.replace(/\s+$/,"");
+  let w="the command below";
+  if(/\b(?:command|one-liner|line|payload|form|invocation)s?:?\s*$/i.test(pre))w="below";       // "run the command `x`" -> "run the command below"
+  else if(/^\s*(?:\(?(?:shown |given )?below\b)/i.test(post))w="the command";                  // "`x` below" -> "the command below"
+  else if(/(?:^|[.!?]\s+|:\*\*\s+|^\s*\*\*)\s*$/.test(pre)&&!/\*\*\s*$/.test(pre.replace(/:\*\*\s*$/,"")))w="The command below";
+  return pre+w+post;
+}
+function markRepeats(nodes){
+  /* pass 1: fold a box that repeats an earlier one */
+  const seen=[];
+  (function walk(list,sec){
+    list.forEach(n=>{
+      const s=(typeof n._sec==="string")?n._sec:sec;
+      if(n.k==="code"){
+        const c=(n._tv||n.code).trim();      // compared as shown: with the saved target values filled in
+        if(c&&!n.open){
+          const m=seen.find(x=>(x._tv||x.code).trim()===c);
+          if(m&&s!=="sn"&&!n.bare)n.sameOf=m;else if(!m)seen.push(n);
+        }
+      }
+      else if(n.k==="list")n.items.forEach(it=>walk(it.kids,s));
+      else if(n.k==="quote")walk(n.kids,s);
+    });
+  })(nodes,"");
+  /* pass 2: a sentence that spells out the command of the box directly under it points at that box instead.
+     Only a ONE-line box that is really shown there counts: with several lines "the command below" would not say
+     which one, and under a folded box there is nothing below to point at. */
+  const under=(list,i)=>{
+    const lines=[];
+    for(let j=i+1;j<list.length&&list[j].k==="code";j++){
+      const b=list[j];if(b.open||b.sameOf)continue;
+      const L=b.code.split("\n").map(normWS).filter(Boolean);
+      if(L.length===1)lines.push(L[0]);
+    }
+    return lines;
+  };
+  (function walk(list){
+    for(let i=0;i<list.length;i++){
+      const n=list[i];
+      if(n.k==="p"&&!/^\*\*[^*]+\*\*:?$/.test(n.text)){
+        const lines=under(list,i);
+        if(lines.length)n.text=pointAtBox(n.text,lines);
+      }
+      else if(n.k==="list"){
+        n.items.forEach(it=>walk(it.kids));
+        /* a box right after the list belongs to its last bullet when that bullet ends in text */
+        const last=n.items.length?n.items[n.items.length-1].kids:[],tail=last[last.length-1],lines=under(list,i);
+        if(lines.length&&tail&&tail.k==="p")tail.text=pointAtBox(tail.text,lines);
+      }
+      else if(n.k==="quote")walk(n.kids);
+    }
+  })(nodes);
+}
+function buildDoc(src,S,done){
+  let lines=String(src).split("\n").map(l=>l.replace(/\r$/,""));
+  let end=lines.length;while(end>0&&lines[end-1].trim()==="")end--;
+  /* mid-stream the last line can be the first one or two characters of a fence marker: not content yet. Leaving it
+     in showed a stray ` paragraph for a frame before every command box (and un-hid a repeated Example). */
+  if(!done&&end>0&&/^\s*(?:`{1,2}|~{1,2})\s*$/.test(lines[end-1])){end--;while(end>0&&lines[end-1].trim()==="")end--;}
+  let cutTail=false;   // the answer ends on a dangling label or a lone table pipe: it stopped mid-way (old servers send no truncated flag)
+  if(end>0){
+    const last=lines[end-1];
+    cutTail=!!done&&((RE_LABEL.test(last)&&!RE_FILL.test(last))||/^\s*\|\s*$/.test(last));
+    if(RE_LABEL.test(last)&&!RE_FILL.test(last))end--;                 // dangling "**Example:**": wait for its content; if none ever comes, don't show an empty label
+    else if(!done&&last.indexOf("|")>=0&&/^\s*\|/.test(last)&&!(end>1&&lines[end-2].indexOf("|")>=0))end--;   // table header whose separator row hasn't arrived
+  }
+  const st={S:S||null,slots:[],fill:[],done:!!done,cut:0,cb:0,tb:0,codes:[],unver:null,unvHit:0};
+  const nodes=parseBlocks(lines.slice(0,end).map((t,i)=>({t:t,i:i})),st);
+  tvCtx(S);
+  if(tgtAny())(function walk(ns){ns.forEach(n=>{
+    if(n.k==="code"){n._tvm=tvmOf(n.code,st.fill);const r=tvFill(n.code,n._tvm);n._tv=r?r.text:null;}
+    else if(n.kids)walk(n.kids);else if(n.items)n.items.forEach(it=>walk(it.kids));});})(nodes);
+  dropDupExample(nodes,st,!!done);
+  if(done&&S&&S.val&&S.val.unver.length){
+    const all=[];(function walk(ns){ns.forEach(n=>{if(n.k==="code")all.push(n.code.split("\n").map(normWS));else if(n.kids)walk(n.kids);else if(n.items)n.items.forEach(it=>walk(it.kids));});})(nodes);
+    st.unver=S.val.unver.map(u=>{const c=normWS(u.command);return {c:c,exact:all.some(cl=>cl.indexOf(c)>=0)};}).filter(u=>u.c);
+  }
+  if(S)placeCites(S,String(src),st.slots,done);
+  const li=nodes.findIndex(n=>n.k!=="h");
+  if(li>=0&&li<=1&&nodes[li].k==="p"&&nodes[li].text.length>=40)nodes[li].lead=true;
+  let sec="";
+  nodes.forEach(n=>{
+    if(n.k==="h"&&n.level<=2)sec=secOf(n.text);
+    else if(n.k==="p"&&/^\*\*\s*(example|fill[\s-]?in)\b[^*]*\*\*:?$/i.test(n.text))sec="";   // the closing Example is not part of the notes/tools section
+    n._sec=sec;
+  });
+  markRepeats(nodes);
+  const blocks=nodes.map((n,ix)=>{
+    const s=n._sec;let cls="blk k-"+n.k;
+    if(s)cls+=" "+s+((ix===0||nodes[ix-1]._sec!==s||(n.k==="h"&&n.level<=2))?" sfirst":"")+((ix===nodes.length-1||nodes[ix+1]._sec!==s||(nodes[ix+1].k==="h"&&nodes[ix+1].level<=2))?" slast":"");
+    return '<div class="'+cls+'">'+gen(n,st)+'</div>';
+  });
+  const left=st.fill.filter(e=>!e.used);
+  if(left.length)blocks.push('<div class="blk k-other"><div class="ph-other"><div class="pht">Other placeholders</div>'+fillList(left)+'</div></div>');
+  return {blocks:blocks,codes:st.codes,unvHit:st.unvHit,nfence:st.cb,cut:st.cut>0||cutTail};
+}
+function renderMD(src){return buildDoc(src,null,true).blocks.join("");}
+
+/* ---------- status pills ---------- */
+async function loadStatus(){
+  try{
+    STATUS=await (await fetch("/api/status")).json();
+    const s=$("#status");
+    const tgl=s.querySelector('#themetgl');
+    s.innerHTML="";
+    const add=(t,c="")=>{const e=document.createElement("span");e.className="pill "+c;e.textContent=t;s.appendChild(e);};
+    add((STATUS.chunks||0).toLocaleString()+" chunks", STATUS.indexed?"ok":"bad");
+    if(STATUS.sources&&STATUS.sources.length){
+      const e=document.createElement("span");e.className="pill";
+      e.textContent=STATUS.sources.length+" sources";e.title=STATUS.sources.join(" · ");s.appendChild(e);
+    }
+    add((STATUS.key?"key ✓":"key missing"), STATUS.key?"ok":"bad");
+    s.appendChild(tgl);
+  }catch(e){
+    const s=$("#status"),tgl=s.querySelector('#themetgl');
+    s.innerHTML='<span class="pill bad">server offline</span>';if(tgl)s.appendChild(tgl);
+  }
+}
+
+/* ---------- sources: rail + full grid ---------- */
+function citedOrder(S){const o=[];S.cites.forEach(c=>{const k=resolveCard(c,S.hits);if(k>=0&&o.indexOf(k)<0)o.push(k);});return o;}
+function hitCard(h,cited){
+  return '<div class="hit'+(cited?' cited':'')+'">'+
+    '<div class="dom">'+otag(h)+esc(isNote(h)?"Your notes":(domainOf(h.url)||(h.source||"")))+'</div>'+
+    '<a class="title" '+aAttrs(h.url||"#")+'>'+esc(h.title||h.heading_path||"source")+'</a>'+
+    '<div class="crumb">'+esc(h.heading_path||"")+'</div>'+
+    (h.preview?'<div class="prev">'+esc(h.preview)+'</div>':'')+
+    '<div class="meta">'+(cited?'<span class="b cited">✓ cited</span>':'')+'<span class="b">'+esc(h.source||"web")+'</span>'+_staleBadge(h.repo_date)+unmBadge(h)+'</div></div>';
+}
+function renderHits(hits,label,citedSet){
+  const r=$("#results");
+  if(!hits||!hits.length){r.innerHTML='<div class="empty">No matching sources in your corpus.</div>';return;}
+  let html='<div class="srchead">🔗 '+esc(label)+' · '+hits.length+'</div><div class="srcgrid">';
+  hits.forEach((h,idx)=>{html+=hitCard(h,!!(citedSet&&citedSet.has(idx)));});
+  r.innerHTML=html+'</div>';
+}
+function railCard(h,cited,full){   // full = "Show all": every badge the card grid would show (origin, source, age)
+  const meta=full?otag(h)+'<span class="b">'+esc(h.source||"web")+'</span>'+_staleBadge(h.repo_date)+unmBadge(h):(isOld(h)?_staleBadge(h.repo_date):'')+unmBadge(h);
+  return '<a class="rcard" '+aAttrs(h.url||"#")+'>'+
+    '<div class="rs">'+fav(h)+'<span class="pn">'+esc(srcName(h)+(isNote(h)?"":(domainOf(h.url)&&domainOf(h.url)!==h.source?" · "+domainOf(h.url):"")))+'</span>'+(cited?'<span class="b cited">✓ cited</span>':'')+'</div>'+
+    '<div class="rt">'+esc(h.title||h.heading_path||"source")+'</div>'+
+    '<div class="rp">'+esc(snippet(h).slice(0,220))+'</div>'+
+    (meta?'<div class="pmeta">'+meta+'</div>':'')+'</a>';
+}
+function renderSources(S){
+  const rail=$("#rail"),res=$("#results");
+  if(!S||S.special==="miss"||S.special==="ask"){rail.className="";rail.innerHTML="";res.innerHTML="";return;}
+  document.body.classList.remove("kwmode");
+  if(!S.gotHits){
+    /* the request is over (error, stop, empty) and no sources ever came: nothing may still say "searching" */
+    if(S.done){rail.className="";rail.innerHTML="";res.innerHTML="";res.className="collapsed";S.srcSig="";return;}
+    rail.className="show";
+    rail.innerHTML='<div class="railbox"><div class="railhd">Sources <span>searching…</span></div><div class="railscroll"><div class="rskel"></div><div class="rskel"></div><div class="rskel"></div></div></div>';
+    res.innerHTML="";res.className="collapsed";S.srcSig="";return;
+  }
+  const cited=citedOrder(S),cs=new Set(cited);
+  const sig=S.hits.length+"|"+cited.join(",")+"|"+(S.showAll?1:0);
+  if(sig===S.srcSig)return;S.srcSig=sig;
+  if(!S.hits.length){rail.className="";rail.innerHTML="";res.className="";res.innerHTML='<div class="empty">No matching sources in your corpus.</div>';return;}
+  /* cited sources first (in first-cited order) once citations arrive; before that the server's order, which puts
+     the student's own notes first. */
+  const order=cited.slice();S.hits.forEach((h,k)=>{if(!cs.has(k))order.push(k);});
+  /* One list per layout (CSS decides): wide = "Show all" grows the rail itself and the card grid stays hidden;
+     narrow = the strip keeps six cards and "Show all" (in the strip's header row) opens the card grid below it. */
+  const n=S.showAll?order.length:Math.min(order.length,6);
+  let h='<div class="railbox"><div class="railhd">Sources <span>'+(cited.length?cited.length+' cited · ':'')+S.hits.length+' retrieved</span></div><div class="railscroll">';
+  for(let i=0;i<n;i++)h+=railCard(S.hits[order[i]],cs.has(order[i]),!!S.showAll);
+  h+='</div>';
+  if(S.hits.length>3)h+='<button type="button" class="railall" id="railall" aria-expanded="'+(!!S.showAll)+'" aria-controls="rail results">'+(S.showAll?'Show less':'Show all '+S.hits.length)+'</button>';
+  h+='</div>';
+  rail.className="show"+(S.showAll?" all":"");rail.innerHTML=h;
+  renderHits(S.hits,"All sources"+(cited.length?" · "+cited.length+" cited":""),cs);
+  res.className=(S.showAll?"":"collapsed ")+"railed";
+  fitRail();
+}
+/* wide + "Show all": the rail scrolls inside itself. Keep its bottom edge (where Show less sticks) on screen even
+   before the page has scrolled far enough for the rail to reach its sticky position. */
+function fitRail(){
+  const rail=$("#rail");
+  if(!rail.classList.contains("all")||window.innerWidth<1100){if(rail.style.maxHeight)rail.style.maxHeight="";return;}
+  const top=Math.max(14,$("#stage").getBoundingClientRect().top);
+  rail.style.maxHeight=Math.max(220,Math.round(window.innerHeight-top-14))+"px";
+}
+let FR=0;
+window.addEventListener("scroll",()=>{if(FR||!$("#rail").classList.contains("all"))return;FR=requestAnimationFrame(()=>{FR=0;fitRail();});},{passive:true});
+
+/* ---------- popover for source chips ---------- */
+const POP=document.createElement("div");POP.id="pop";POP.hidden=true;POP.setAttribute("role","dialog");POP.setAttribute("aria-label","Sources for this passage");
+document.body.appendChild(POP);
+let POPFOR=null,POPT=0,TOUCH=false,TAPWAS=false,POPQUIET=null;
+/* the answer on screen: while an automatic Deep re-run is pending this is still the Fast answer, not CUR */
+function shown(){return CUR&&CUR.fallback&&BODY_OWNER===CUR.fallback.id?CUR.fallback:CUR;}
+function popRow(id,S){
+  if(id[0]==="c"){
+    const c=S.cites[+id.slice(1)];if(!c)return "";const d=domainOf(c.source)||"source";
+    return '<a class="prow" '+aAttrs(c.source)+'><div class="psite"><i class="fav" style="--h:'+hue(d)+'">'+esc(d[0].toUpperCase())+'</i><span class="pn">'+esc(d)+'</span></div><div class="ptitle">'+esc(c.title||c.source)+'</div></a>';
+  }
+  const h=S.hits[+id];if(!h)return "";
+  const dom=isNote(h)?"Your notes":domainOf(h.url);
+  return '<a class="prow" '+aAttrs(h.url||"#")+' data-url="'+esc(h.url||"")+'">'+
+    '<div class="psite">'+fav(h)+'<span class="pn">'+esc(srcName(h)+(dom&&dom!==h.source?" · "+dom:""))+'</span></div>'+
+    '<div class="ptitle">'+esc(h.title||h.heading_path||"source")+'</div>'+
+    '<div class="psnip">'+esc(snippet(h).slice(0,240))+'</div>'+
+    '<div class="pmeta">'+otag(h)+_staleBadge(h.repo_date)+unmBadge(h)+'</div></a>';
+}
+function showPop(chip){
+  const S=shown();if(!S||!chip.isConnected)return;
+  clearTimeout(POPT);
+  if(POPFOR===chip&&!POP.hidden)return;
+  hidePop();
+  const html=(chip.dataset.c||"").split(",").filter(Boolean).map(id=>popRow(id,S)).join("");
+  if(!html)return;
+  POP.innerHTML=html;POP.hidden=false;POP.scrollTop=0;
+  const r=chip.getBoundingClientRect(),pw=POP.offsetWidth,ph=POP.offsetHeight,vw=document.documentElement.clientWidth;
+  let left=Math.max(8,Math.min(r.left,vw-pw-8))+window.scrollX;
+  let top=r.bottom+6;
+  if(top+ph>window.innerHeight-8&&r.top-ph-6>8)top=r.top-ph-6;
+  POP.style.left=left+"px";POP.style.top=(top+window.scrollY)+"px";
+  POPFOR=chip;chip.setAttribute("aria-expanded","true");
+}
+function hidePop(){clearTimeout(POPT);if(POPFOR)POPFOR.removeAttribute("aria-expanded");POPFOR=null;POP.hidden=true;}
+function hidePopSoon(){clearTimeout(POPT);POPT=setTimeout(hidePop,180);}
+/* Touch screens: a tap also fires synthetic mouseover/mouseout, which must not drive the popover (it would open it
+   before the click and close it 180 ms later). Remember what the last pointer was, and whether the tapped chip's
+   list was already open: first tap opens the list, a second tap (or a tap on a row) follows the link. */
+["pointerdown","pointermove"].forEach(n=>document.addEventListener(n,e=>{
+  TOUCH=e.pointerType==="touch";
+  if(n==="pointerdown"){const c=e.target.closest&&e.target.closest("a.chip");TAPWAS=!!c&&POPFOR===c&&!POP.hidden;}
+},true));
+document.addEventListener("mouseover",e=>{if(TOUCH)return;const c=e.target.closest&&e.target.closest("a.chip");if(c)showPop(c);else if(e.target.closest&&e.target.closest("#pop"))clearTimeout(POPT);});
+document.addEventListener("mouseout",e=>{if(TOUCH)return;if(e.target.closest&&(e.target.closest("a.chip")||e.target.closest("#pop")))hidePopSoon();});
+document.addEventListener("focusin",e=>{
+  const c=e.target.closest&&e.target.closest("a.chip");
+  if(c){if(POPQUIET===c){POPQUIET=null;return;}showPop(c);}
+  else if(!(e.target.closest&&e.target.closest("#pop")))hidePop();
+});
+/* keyboard: on a chip, ArrowDown (or Tab when the chip stands for several sources) moves into the source list;
+   arrows move between rows; Tab after the last row carries on after the chip; Escape / Shift+Tab / ArrowUp on the
+   first row go back to the chip. */
+document.addEventListener("keydown",e=>{
+  const a=document.activeElement,inPop=!!a&&POP.contains(a);
+  if(e.key==="Escape"&&!POP.hidden){const c=POPFOR;hidePop();if(inPop&&c&&c.isConnected){POPQUIET=c;c.focus();if(document.activeElement!==c)POPQUIET=null;}return;}
+  if(e.altKey||e.ctrlKey||e.metaKey)return;
+  if(a&&a.matches&&a.matches("a.chip")){
+    const rowsOpen=!POP.hidden&&POPFOR===a?POP.querySelectorAll("a.prow").length:0;
+    if(e.key==="ArrowDown"||(e.key==="Tab"&&!e.shiftKey&&rowsOpen>1)){
+      showPop(a);const r=POP.querySelector("a.prow");
+      if(r&&POPFOR===a){e.preventDefault();r.focus();}
+    }
+    return;
+  }
+  if(!inPop||!POPFOR)return;
+  const rows=[...POP.querySelectorAll("a.prow")],i=rows.indexOf(a),chip=POPFOR;
+  if(e.key==="ArrowDown"){e.preventDefault();if(rows[i+1])rows[i+1].focus();}
+  else if(e.key==="ArrowUp"){e.preventDefault();if(i>0)rows[i-1].focus();else chip.focus();}
+  else if(e.key==="Tab"){
+    if(e.shiftKey){if(i<=0){e.preventDefault();chip.focus();}}
+    else if(i>=rows.length-1)chip.focus();      // not prevented: the browser now tabs on from the chip, in reading order
+  }
+});
+
+/* ---------- stream state ---------- */
+function newState(q,model,opts){
+  return {id:++SEQ,q:q,model:model,opts:opts,acc:"",cites:[],hits:[],gotHits:false,sawStatus:false,valNew:false,stage:"",detail:"",
+    done:false,t0:Date.now(),tText:0,tDone:0,val:{seen:false,unver:[],checked:null,failed:false},usage:null,modelName:"",autoWeb:false,webNotice:"",sitMissing:false,sameOpen:new Set(),
+    truncated:false,cutWhy:"",stopped:false,error:"",notice:"",expanded:false,fillOpen:new Set(),prev:[],special:"",showAll:false,srcSig:"",cached:0,markT:0,noAuto:false,fallback:null,key:""};
+}
+/* Everything that comes off the wire or out of the tab cache goes through these, so a wrong shape can neither
+   throw later nor reach innerHTML as markup. */
+const str=v=>typeof v==="string"?v:(typeof v==="number"&&isFinite(v)?String(v):"");
+function tokNum(v){return typeof v==="number"&&isFinite(v)&&v>0?Math.round(v):(typeof v==="string"&&/^\d{1,12}$/.test(v)?+v:0);}
+function normUsage(u){return u&&typeof u==="object"?{input_tokens:tokNum(u.input_tokens),output_tokens:tokNum(u.output_tokens)}:null;}
+function normHits(a){
+  return (Array.isArray(a)?a:[]).filter(h=>h&&typeof h==="object"&&!Array.isArray(h)).map(h=>{
+    const o=Object.assign({},h);
+    ["source","title","heading_path","url","repo_date","origin","preview"].forEach(k=>{if(o[k]!=null&&typeof o[k]!=="string")o[k]=str(o[k]);});
+    if(o.bi!=null&&typeof o.bi!=="number")delete o.bi;
+    return o;
+  });
+}
+function normVal(v){
+  v=v&&typeof v==="object"?v:{};
+  return {seen:!!v.seen,
+    unver:(Array.isArray(v.unver)?v.unver:[]).filter(u=>u&&typeof u==="object"&&typeof u.command==="string").map(u=>({command:u.command,missing:(Array.isArray(u.missing)?u.missing:[]).map(str).filter(Boolean)})),
+    checked:(typeof v.checked==="number"&&isFinite(v.checked)?v.checked:null),failed:v.failed===true};
+}
+function normCites(a){
+  return (Array.isArray(a)?a:[]).filter(c=>c&&typeof c==="object"&&typeof c.off==="number"&&isFinite(c.off))
+    .map(c=>({off:c.off,source:str(c.source),title:str(c.title),index:(typeof c.index==="number"?c.index:null)}));
+}
+function closeES(){if(ES){ES.close();ES=null;}}
+function stopTick(){if(TICK){clearInterval(TICK);TICK=0;}}
+function spin(t){return '<div class="spin">'+esc(t)+' <span class="dots"><i></i><i></i><i></i></span></div>';}
+function schedule(){if(RAF)return;RAF=requestAnimationFrame(()=>{RAF=0;if(CUR&&!CUR.done)draw(CUR);});}
+
+function headText(S){
+  if(S.opts._auto&&!S.gotHits)return "Re-running in Deep for accuracy";
+  if(S.detail)return S.detail;
+  if(S.gotHits)return (S.autoWeb?"corpus looked thin — also searched the live web · ":"")+"reading "+S.hits.length+" source"+(S.hits.length===1?"":"s");
+  if(S.opts.corpus===false)return "searching the live web";
+  return "searching "+(STATUS.chunks?STATUS.chunks.toLocaleString()+" chunks":"your corpus")+" and your notes"+(S.opts.web?" + the live web":"");
+}
+function updHead(S){
+  if(CUR!==S)return;
+  const title=$("#ovtitle"),stat=$("#ovstat"),favs=$("#favrow"),V=shown()||S;   // the model pill describes the answer on screen
+  $("#ovmodel").textContent=V.gotHits||V.done?(V.modelName||""):"";
+  if(S.done||S.tText){title.textContent="AI Overview";favs.innerHTML="";stat.textContent="";return;}
+  /* a stage this page does not know, sent once the sources are in (the server's "thinking"), is part of writing */
+  title.textContent=S.stage==="writing"?"Writing":S.stage==="thinking"?"Thinking":S.stage==="web"?"Searching the web":
+    (S.stage&&S.stage!=="searching"&&S.gotHits)?"Writing":"Searching";
+  const seen=[];let fh="";
+  S.hits.forEach(h=>{const n=srcName(h);if(seen.length<5&&seen.indexOf(n)<0){seen.push(n);fh+=fav(h);}});
+  favs.innerHTML=fh;
+  stat.innerHTML=esc(headText(S))+' <span class="el">· '+Math.max(0,Math.round((Date.now()-S.t0)/1000))+'s</span>';
+  if($("#overview").classList.contains("loading")&&!$("#overview").classList.contains("stale"))reserve();   // the header may have wrapped
+}
+
+/* draw the answer: only complete lines while streaming (raw markdown never flashes), top-level blocks are
+   patched in place so untouched blocks (and an open popover / fill-in panel) survive a redraw. */
+function draw(S){
+  if(CUR!==S||S.special)return;
+  const done=S.done,src=done?S.acc:S.acc.slice(0,S.acc.lastIndexOf("\n")+1);
+  if(!src.trim())return;
+  const doc=buildDoc(src,S,done);
+  if(!doc.blocks.length)return;
+  const ov=$("#overview"),body=$("#ovbody");
+  if(BODY_OWNER!==S.id){body.textContent="";S.prev=[];BODY_OWNER=S.id;if(S.opts._auto){const w=$("#ovwarn .esc");if(w)w.remove();}}
+  if(!S.tText)S.tText=Date.now();
+  ov.classList.remove("loading","stale");ov.classList.toggle("streaming",!done);
+  const kids=body.children,prev=S.prev;
+  for(let i=0;i<doc.blocks.length;i++){
+    if(i<prev.length&&prev[i]===doc.blocks[i]&&kids[i])continue;
+    const tpl=document.createElement("template");tpl.innerHTML=doc.blocks[i];
+    const el=tpl.content.firstElementChild;
+    /* commands are sacred: set the code text straight from the source string, bypassing the HTML parser */
+    el.querySelectorAll("code[data-ci]").forEach(c=>{const v=doc.codes[+c.dataset.ci];if(typeof v==="string"&&c.textContent!==v)c.textContent=v;});
+    if(kids[i])body.replaceChild(el,kids[i]);else body.appendChild(el);
+  }
+  while(body.children.length>doc.blocks.length)body.removeChild(body.lastElementChild);
+  tvApply(body);
+  S.prev=doc.blocks;if(!S.markT)S.markT=Date.now();S.unvHit=doc.unvHit;S.nfence=doc.nfence;
+  if(POPFOR&&!POPFOR.isConnected)hidePop();
+  updHead(S);applyClamp(S);renderSources(S);      // header first: the slot is measured under the one-line header
+}
+
+/* Collapsed answer = one fixed slot, as in Google's box: T px of answer (never less than the lead paragraph and
+   the first command box), then a PEEK px fade, then the Show more pill. T follows the viewport so the whole pill is
+   on the first screen. The loading skeleton and the answer while it streams occupy the same slot (--resv), so the
+   card keeps one height from the first frame to the end and nothing that was readable is taken away again. */
+const PEEK=36;
+/* extra header height while the status line wraps (narrow screens): the skeleton gives it back, so the card is as
+   tall while searching as it is once the one-line "AI Overview" header and the text are there */
+function headExtra(){return Math.max(0,document.querySelector(".ovhead").offsetHeight-26);}
+function clampTarget(){
+  const sk=$("#ovskel"),loading=sk.offsetHeight>0,el=loading?sk:$("#ovwrap");
+  const top=el.getBoundingClientRect().top+window.scrollY-(loading?headExtra():0);
+  return Math.round(Math.max(300,Math.min(window.innerHeight-top-130,window.innerWidth<700?480:430)));
+}
+function reserve(){
+  const ov=$("#overview"),hx=headExtra();
+  if(ov.classList.contains("loading"))ov.style.setProperty("--hx",hx+"px");
+  const T=clampTarget();ov.style.setProperty("--resv",(T+6+PEEK)+"px");return T;
+}
+function loadingPill(){const btn=$("#morebtn");btn.hidden=false;btn.disabled=true;btn.setAttribute("aria-expanded","false");btn.innerHTML='<span>Loading…</span>';}
+function applyClamp(S){
+  const wrap=$("#ovwrap"),body=$("#ovbody"),btn=$("#morebtn");
+  wrap.classList.remove("clamp");wrap.style.maxHeight="";
+  if(wrap.scrollTop)wrap.scrollTop=0;
+  btn.disabled=false;
+  if(!S||S.special||!body.children.length){btn.hidden=true;return;}
+  const T=reserve(),br=body.getBoundingClientRect(),top=br.top,total=br.height;
+  const first=body.firstElementChild,box=body.querySelector(".cblock");
+  const cut=Math.max(T,first?first.getBoundingClientRect().bottom-top:0,box?box.getBoundingClientRect().bottom-top:0)+6;
+  /* still writing: clip as soon as the text outgrows the slot. Finished: an answer only a little longer than the
+     slot is shown whole. */
+  S.cut=cut;S.clampable=S.done?total-cut>=130:wrap.scrollHeight>cut+PEEK;      // (scrollHeight: the typing dots count too)
+  if(!S.clampable){if(S.done)btn.hidden=true;else loadingPill();return;}
+  btn.hidden=false;
+  const chev='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  if(S.expanded){btn.setAttribute("aria-expanded","true");btn.innerHTML='<span>Show less</span>'+chev;return;}
+  let nb=0;const heads=[];
+  body.querySelectorAll(".cblock").forEach(el=>{if(el.getBoundingClientRect().top-top>=cut-1)nb++;});
+  body.querySelectorAll("h1,h2,h3").forEach(el=>{if(el.getBoundingClientRect().top-top>=cut-1&&heads.length<2)heads.push(el.textContent.trim().slice(0,30));});
+  const hint=[];if(nb)hint.push(nb+" more command"+(nb>1?"s":""));heads.forEach(h=>hint.push(h));
+  wrap.classList.add("clamp");wrap.style.maxHeight=Math.round(cut+PEEK)+"px";wrap.style.setProperty("--peek",PEEK+"px");
+  btn.setAttribute("aria-expanded","false");
+  btn.innerHTML='<span>'+(S.done?'Show more':'Show more · still writing…')+'</span>'+(hint.length?'<span class="mh">· '+esc(hint.join(" · "))+'</span>':'')+chev;
+}
+function expand(S,on){if(!S)return;S.expanded=on;applyClamp(S);}
+$("#ovwrap").addEventListener("scroll",()=>{const w=$("#ovwrap");if(w.classList.contains("clamp")&&w.scrollTop>0&&CUR){expand(CUR,true);}});   // find-in-page landed in the hidden part
+
+/* ---------- banners, notes, footer ---------- */
+function banners(S){
+  const w=$("#ovwarn");let h="";
+  if(S.autoWeb&&!S.webNotice)h+='<div class="bar web">'+ic("web")+'Your corpus looked thin for this, so the live web was searched too — web sources are marked.</div>';
+  /* the web pass came back short: say so, never just show fewer pages */
+  if(S.webNotice)h+='<div class="bar web webshort" role="status">'+ic("web")+(S.autoWeb?'Your corpus looked thin for this, so the live web was searched too. ':'')+esc(S.webNotice)+' <button type="button" class="mini" data-act="regen">Try again</button></div>';
+  if(S.done&&S.val.unver.length){
+    h+='<div class="bar unvbar" role="alert"><div class="bh">⚠ '+S.val.unver.length+' command'+(S.val.unver.length>1?'s':'')+' not traceable to the retrieved sources — treat as unverified; confirm via Web.</div><ul>'+
+      S.val.unver.map(u=>{const mis=(Array.isArray(u.missing)?u.missing:[]).map(str).filter(Boolean);
+        return '<li><code>'+esc(u.command)+'</code>'+(mis.length?' — <span class="mis">'+esc(mis.join(", "))+' not in sources</span>':'')+'</li>';}).join("")+'</ul></div>';
+  }
+  w.innerHTML=h;
+}
+function followups(S){
+  const out=[],seen=new Set(),ql=S.q.toLowerCase();
+  if(!S.opts.tools)out.push({act:"tools",i:"tools",t:"Show the tool commands"});
+  if(!S.opts.web&&!S.autoWeb)out.push({act:"web",i:"web",t:"Check the live web"});
+  if(!S.opts.deep)out.push({act:"deep",i:"deep",t:"Re-run in Deep"});
+  const cited=citedOrder(S),cs=new Set(cited);let nbox=0;
+  cited.forEach(k=>{
+    const h=S.hits[k];if(!h||h.origin!=="notes"||nbox>=2)return;
+    const m=/Box Notes\/([^\/>]{2,40})\//.exec(h.heading_path||"");if(!m)return;
+    const q="how did i get root on "+m[1].trim().toLowerCase();
+    if(q===ql||seen.has(q))return;seen.add(q);nbox++;out.push({act:"q",q:q,t:q});
+  });
+  const STOP=new Set(("practice,attack,attacks,key points,concepts,overview,introduction,intro,summary,references,reference,notes,description,usage,example,examples,syntax,options,"+
+    "basic information,basic info,general,misc,other,resources,tools,commands,during the box,before the box,after the box,at a glance,more,todo,tldr,tl;dr,conclusion,background,"+
+    "setup,installation,install,requirements,prerequisites,mitigation,mitigations,detection,linux,windows,table of contents,contents,getting started,further reading,see also,tips,"+
+    "walkthrough,enumeration,exploitation,privilege escalation,post exploitation,tool notes,commands for pentesting tools,what i learned,lessons learned,recon,foothold,user,root,question,questions,answer,answers,cheat sheet").split(","));
+  const DATEY=/\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*,|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d|\d{4}-\d{2}-\d{2}|\d{1,2}:\d{2}/i;
+  let nt=0;
+  S.hits.forEach((h,k)=>{
+    if(nt>=3||cs.has(k)||!h||h.origin==="caveat")return;
+    let leaf=String(h.heading_path||"").split(" > ").pop()||"";
+    leaf=leaf.replace(/\[[^\]]*\]\([^)]*\)/g,"").replace(/[`*_]/g,"").replace(/^\s*\d+[.)]\s*/,"").replace(/^[^A-Za-z0-9<$]+|[\s:.\-–—]+$/g,"").trim();
+    const ll=leaf.toLowerCase();
+    if(leaf.length<4||leaf.length>48||leaf.split(/\s+/).length>7||!/[A-Za-z]{3}/.test(leaf)||DATEY.test(leaf)||STOP.has(ll)||seen.has(ll)||ql.indexOf(ll)>=0||ll.indexOf(ql)>=0)return;
+    seen.add(ll);nt++;out.push({act:"q",q:leaf,t:leaf});
+  });
+  return out;
+}
+function footer(S){
+  const foot=$("#ovfoot"),note=$("#ovnote");
+  let nh="";
+  const has=!!S.acc.trim();
+  if(S.truncated)nh+='<div class="bar cut" role="status"><span>✂ <b>Answer was cut off</b> — '+(S.cutWhy==="shape"?'it stops in the middle of a command or section, so the end is missing.':'the model hit its output limit before finishing.')+'</span><button type="button" class="mini" data-act="regen">Regenerate</button></div>';
+  if(S.stopped)nh+='<div class="bar cut" role="status"><span>'+(has?'⏹ Stopped — the answer above is incomplete.':'⏹ Stopped before any answer was written.')+'</span><button type="button" class="mini" data-act="regen">Regenerate</button></div>';
+  /* the automatic Deep re-run did not produce an answer: the Fast answer above is complete, only unverified */
+  /* situation layout was asked for (automatically or by the 🧭 switch) but the tailored command is not in the answer */
+  if(S.sitMissing&&has&&!S.truncated&&!S.stopped&&!S.error)nh+='<div class="bar cut" role="status"><span>'+ic("situation")+'<b>No “For your situation” command this time</b> — the answer above is the general one. That is expected when the sources hold nothing that fits your details; otherwise a re-run usually brings the tailored command back.</span><button type="button" class="mini" data-act="regen">Regenerate</button></div>';
+  if(S.notice)nh+='<div class="bar cut" role="status"><span>'+esc(S.notice)+'</span><button type="button" class="mini" data-act="regen">Try again</button></div>';
+  if(S.error)nh+='<div class="err" role="alert"><span class="et">'+esc(S.error)+(has?" The answer above is incomplete.":"")+'</span><button type="button" class="mini" data-act="regen">Retry</button></div>';
+  note.innerHTML=nh;
+  if(!S.acc.trim()||S.special){foot.hidden=true;return;}
+  let pill="";
+  if(S.val.unver.length)pill='<button type="button" class="gpill bad" data-act="unv" title="Jump to the first unverified command">⚠ '+S.val.unver.length+' unverified</button>';
+  else if(S.val.seen&&typeof S.val.checked==="number"&&S.val.checked>0)pill='<span class="gpill ok" title="Every command in this answer was found in the retrieved sources">✓ '+S.val.checked+' command'+(S.val.checked>1?'s':'')+' traced to sources</span>';
+  else if(S.val.seen&&S.val.failed)pill='<span class="gpill na" title="The command checker did not run for this answer">command check unavailable</span>';
+  const gp=[];if(S.opts.corpus!==false)gp.push("corpus");if(S.opts.tools)gp.push("tools");if(S.opts.web)gp.push("web");else if(S.autoWeb)gp.push("web (auto)");
+  const mode=(S.opts.deep?(S.opts._auto?"deep (auto)":"deep"):"fast")+(S.opts.explain?" · explain":"")+(S.opts.situation?" · situation":"")+(S.opts.tgt?" · your target":"");
+  const u=normUsage(S.usage),tok=u?u.input_tokens+u.output_tokens:0;      // numbers only: never markup
+  const secs=S.tDone&&!S.cached?" · "+((S.tDone-S.t0)/1000).toFixed(1)+"s":"";
+  const fu=followups(S);
+  foot.innerHTML=
+    '<div class="ftrow"><span class="dis">AI-written from your sources and it can be wrong. '+(/^\s*\**\s*For your situation\b/im.test(S.acc)?'The “For your situation” command was adapted to your details from the cited sources (its tool and flags come from them; the values are yours); the other commands are quoted from them. Check each against its source before you run it.':'Commands are quoted from the cited sources — check one against its source before you run it.')+'</span>'+pill+'</div>'+
+    '<div class="ftrow"><button type="button" class="mini" data-act="copyans">Copy answer</button><button type="button" class="mini" data-act="regen">Regenerate</button>'+
+    '<span class="gen">Generated by '+esc(S.modelName||S.model)+' · '+mode+' · grounded in '+(gp.join(" + ")||"corpus")+(tok?' · '+tok.toLocaleString()+' tok':'')+secs+(S.cached?' · saved answer from '+histWhen(S.cached):'')+'</span>'+
+    '<button type="button" class="escbtn" id="esc" data-act="esc">Escalate → Sonnet</button></div>'+
+    (fu.length?'<div class="ftrow fups"><span class="fl">Next</span>'+fu.map(f=>'<button type="button" class="fup'+(f.act!=="q"?' act':'')+'" data-act="fu" data-fa="'+esc(f.act)+'"'+(f.q?' data-q="'+esc(f.q)+'"':'')+'>'+(f.i?ic(f.i):'')+esc(f.t)+'</button>').join("")+'</div>':'');
+  foot.hidden=false;
+}
+/* final presentation of a finished state (live or from cache) */
+function present(S){
+  CUR=S;stopTick();
+  const ov=$("#overview"),body=$("#ovbody");
+  ov.className="show";
+  $("#ovmodel").textContent=S.modelName||"";
+  if(!S.acc.trim()&&!S.error&&!S.stopped){
+    body.textContent="";BODY_OWNER=0;S.special="empty";S.error="No response — "+(STATUS.key===false?"API key missing":"check the server logs")+".";
+    $("#ovwarn").innerHTML="";applyClamp(S);updHead(S);footer(S);renderSources(S);return;
+  }
+  if(/^not in your corpus\.?$/i.test(S.acc.trim())&&!S.opts.web){
+    S.special="miss";BODY_OWNER=0;
+    /* the automatic web pass may already have run for this question: say what happened to it instead of offering the web as untried */
+    const tried=S.autoWeb||!!S.webNotice;
+    body.innerHTML='<div class="miss"><div class="misshd">Nothing on this in your offline corpus.</div>'+
+      '<div class="misssub">HackTricks, GTFOBins and the rest don\'t cover it — it may be too niche or too new. '+
+      (S.webNotice?'The live web was tried as well, but it came back short (see the note above).':tried?'The live web was searched as well and had nothing usable either.':'Search the live web instead.')+'</div>'+
+      '<button type="button" class="webcta" id="web2" data-act="'+(tried?'regen':'webmiss')+'">'+ic("web")+(tried?'Try the web again':'Search the live web')+' →</button></div>';
+    banners(S);
+    applyClamp(S);updHead(S);footer(S);renderSources(S);return;
+  }
+  if(S.acc.trim())draw(S);else{body.textContent="";BODY_OWNER=0;applyClamp(S);updHead(S);renderSources(S);}
+  ov.classList.remove("loading","stale","streaming");
+  banners(S);footer(S);
+  if(S.acc.trim())applyClamp(S);      // the banner above the answer moved it: re-measure the slot
+}
+
+/* ---------- session cache (Back / reload without a new model call) ---------- */
+const CKEY="kb-aio-cache-v1";
+function cacheKey(q,model,o){return JSON.stringify([q,model,o.corpus===false?0:1,o.tools?1:0,o.web?1:0,o.deep?1:0,o.explain?1:0,o.situation?1:0,typeof o.tgt==="string"?o.tgt:""]);}
+function cacheAll(){try{const a=JSON.parse(sessionStorage.getItem(CKEY)||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}}
+function cacheGet(key){const e=cacheAll().find(x=>x&&x.key===key);return e&&typeof e.acc==="string"?e:null;}
+const CMAX=50;      // an answer is roughly 20 KB; the quota fallback below drops the oldest ones when storage is full
+function cachePut(S){
+  if(!S.key||S.error||S.stopped||S.special==="empty"||S.special==="ask")return;
+  const e={key:S.key,q:S.q,model:S.model,opts:S.opts,acc:S.acc,cites:S.cites,hits:S.hits,val:S.val,usage:S.usage,modelName:S.modelName,
+    autoWeb:S.autoWeb,webNotice:S.webNotice,sitMissing:S.sitMissing,truncated:S.truncated,cutWhy:S.cutWhy,sawStatus:S.sawStatus,valNew:S.valNew,ts:Date.now()};
+  histPut(e);
+  let a=cacheAll().filter(x=>x&&x.key!==S.key);a.unshift(e);a=a.slice(0,CMAX);
+  while(a.length){try{sessionStorage.setItem(CKEY,JSON.stringify(a));return;}catch(x){a.pop();}}
+}
+function cacheDrop(key){try{sessionStorage.setItem(CKEY,JSON.stringify(cacheAll().filter(x=>x&&x.key!==key)));}catch(e){}}
+/* ---------- history: what was looked up in the last 24 hours ----------
+   Kept in this browser (localStorage), never sent anywhere. An entry holds the whole answer as it was shown, so
+   opening it costs no model call. Entries older than 24 hours are dropped whenever the list is read; the list is
+   read at page load, whenever it is shown, and every few minutes. */
+const HKEY="kb-history-v1",HMAX=80,HTTL=24*3600*1000;
+function histSave(a){
+  a=a.slice(0,HMAX);
+  for(;;){
+    try{if(a.length)localStorage.setItem(HKEY,JSON.stringify(a));else localStorage.removeItem(HKEY);return;}
+    catch(x){if(!a.length)return;a.pop();}       // storage full: let go of the oldest entry and try again
+  }
+}
+function histAll(){
+  let a=[];try{a=JSON.parse(localStorage.getItem(HKEY)||"[]");}catch(e){}
+  if(!Array.isArray(a))a=[];
+  const now=Date.now(),live=a.filter(x=>x&&typeof x.id==="string"&&typeof x.q==="string"&&x.q&&typeof x.ts==="number"&&now-x.ts<HTTL&&x.ts<now+60000);
+  if(live.length!==a.length)histSave(live);
+  return live;
+}
+/* e = the cache entry of a finished answer, or {kw:true,q} for an offline keyword search */
+function histPut(e){
+  try{
+    const id=e.kw?"kw|"+e.q:String(e.key||"");if(!id||!e.q)return;
+    const a=histAll().filter(x=>x.id!==id);
+    a.unshift(Object.assign({},e,{id:id,ts:Date.now()}));
+    histSave(a);histSync();
+  }catch(x){}
+}
+function histWhen(ts){
+  const d=new Date(ts),t=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+  return d.toDateString()===new Date().toDateString()?t:"yest. "+t;
+}
+function histMeta(e){
+  if(e.kw)return "offline keyword";
+  const o=e.opts&&typeof e.opts==="object"?e.opts:{},m=[];
+  if(o.tools)m.push("tools");if(o.web||e.autoWeb)m.push("web");if(o.deep)m.push("deep");if(o.explain)m.push("explain");if(o.situation)m.push("situation");if(o.tgt)m.push("target");
+  if(e.model==="escalate")m.push("sonnet");
+  return m.join(" · ");
+}
+function histSync(){
+  const a=histAll(),n=$("#histn"),l=$("#histl");if(!n||!l)return;
+  n.hidden=!a.length;n.textContent=String(a.length);
+  $("#histclear").hidden=!a.length;
+  if($("#hist").hidden)return;
+  l.innerHTML=a.length?a.map(e=>'<div class="hrow"><button type="button" class="hopen" data-h="'+esc(e.id)+'" title="'+esc(e.q)+'"><span class="ht">'+esc(histWhen(e.ts))+'</span><span class="hq">'+esc(e.q)+'</span><span class="hm">'+esc(histMeta(e))+'</span></button>'+
+    '<button type="button" class="hdel" data-hd="'+esc(e.id)+'" title="Remove from history" aria-label="Remove from history">×</button></div>').join(""):
+    '<div class="hist-e">Nothing yet. What you look up will be listed here for 24 hours.</div>';
+}
+function histClose(){$("#hist").hidden=true;$("#histbtn").setAttribute("aria-expanded","false");}
+function histOpen(id){
+  const e=histAll().find(x=>x.id===id);
+  if(!e)return histSync();
+  histClose();
+  if(e.kw){KW=true;const q=prep(e.q);if(!q)return;setURL(q,true);return runKeyword(q);}
+  const o=e.opts&&typeof e.opts==="object"?e.opts:{};
+  KW=false;CORPUS=o.corpus!==false;TOOLS=!!o.tools;WEB=!!o.web;DEEP=!!o.deep&&!o._auto;EXPLAIN=!!o.explain;SITUATION=!!o.situation;
+  if(!CORPUS&&!WEB&&!TOOLS)CORPUS=true;
+  const q=prep(e.q);if(!q)return;
+  const model=e.model==="escalate"?"escalate":"default";
+  const opts={corpus:CORPUS,tools:TOOLS,web:WEB,deep:!!o.deep,explain:EXPLAIN,situation:SITUATION,tgt:str(o.tgt).slice(0,600)};
+  setURL(q,true,opts,model);
+  window.scrollTo(0,0);
+  if(!showCached(e))showAsk(q,model,opts);       // an entry that no longer renders is offered as a new search, never run on its own
+}
+
+/* Show a cached answer. The entry is rebuilt field by field (same filters as the live stream), and anything that
+   still fails to render is reported as false so the caller can drop the entry: the cache can never leave a blank
+   or half-drawn card behind. */
+function showCached(e){
+  closeES();stopTick();hidePop();
+  try{
+    const o=e.opts&&typeof e.opts==="object"?e.opts:{};
+    const opts={corpus:o.corpus!==false,tools:!!o.tools,web:!!o.web,deep:!!o.deep,explain:!!o.explain,situation:!!o.situation,tgt:str(o.tgt).slice(0,600)};if(o._auto)opts._auto=true;
+    const S=newState(str(e.q),e.model==="escalate"?"escalate":"default",opts);
+    S.key=e.key;S.acc=e.acc;S.cites=normCites(e.cites);S.hits=normHits(e.hits);S.gotHits=true;
+    S.val=normVal(e.val);S.usage=normUsage(e.usage);S.modelName=str(e.modelName);S.autoWeb=!!e.autoWeb;S.webNotice=str(e.webNotice).slice(0,400);S.sitMissing=!!e.sitMissing;S.truncated=!!e.truncated;
+    S.cutWhy=e.cutWhy==="shape"?"shape":"";
+    S.sawStatus=!!e.sawStatus;S.valNew=!!e.valNew;S.done=true;S.cached=(typeof e.ts==="number"&&e.ts)||1;S.markT=1;
+    document.body.classList.add("searched");document.body.classList.remove("kwmode");
+    $("#ovbody").textContent="";BODY_OWNER=0;
+    present(S);
+    return true;
+  }catch(x){return false;}
+}
+/* Back / Forward / reload landed on a question whose answer is not in this tab's cache (any more). History
+   navigation never spends a model call on its own: say so and offer the search. */
+function showAsk(q,model,opts){
+  closeES();stopTick();hidePop();
+  const S=newState(q,model,opts);S.key=cacheKey(q,model,opts);S.done=true;S.special="ask";CUR=S;
+  document.body.classList.add("searched");document.body.classList.remove("kwmode");
+  $("#overview").className="show";BODY_OWNER=0;
+  $("#ovwarn").innerHTML="";$("#ovnote").innerHTML="";
+  $("#ovbody").innerHTML='<div class="miss"><div class="misshd">This answer is no longer saved in this tab.</div>'+
+    '<div class="misssub">Going back or reloading never asks the model again on its own (each answer is a paid request). Run the search again to get a fresh answer.</div>'+
+    '<button type="button" class="webcta" data-act="ask">Search again</button></div>';
+  applyClamp(S);updHead(S);footer(S);renderSources(S);
+}
+
+/* ---------- run a query ---------- */
+function fail(S,msg){
+  if(CUR!==S)return;
+  closeES();stopTick();
+  if(S.fallback&&!S.tText)return fallBack(S,"Deep re-run failed ("+msg+") — the Fast answer above is complete; its unverified commands are marked.");
+  S.done=true;S.tDone=Date.now();S.error=msg;present(S);
+}
+/* The automatic Deep re-run ended (error, dropped connection, Stop) before it wrote anything: the Fast answer is the
+   answer. Its own sources go back into the rail, it is cached like any finished answer, and it is not called incomplete. */
+function fallBack(S,why){
+  const F=S.fallback;F.noAuto=true;F.notice=why;F.srcSig="";
+  if(BODY_OWNER!==F.id){$("#ovbody").textContent="";F.prev=[];BODY_OWNER=F.id;}
+  cachePut(F);present(F);
+}
+function finish(S,d){
+  if(CUR!==S)return;
+  closeES();stopTick();
+  S.done=true;S.tDone=Date.now();S.usage=normUsage(d&&d.usage);
+  S.truncated=!!(d&&(d.truncated===true||d.stop_reason==="max_tokens"));
+  S.sitMissing=!!(d&&d.situation_missing===true);
+  /* servers that send no truncated flag: an answer that ends inside an open code fence, on a dangling label or on a
+     lone table pipe was cut off all the same */
+  if(!S.truncated&&S.acc.trim()){let cut=false;try{cut=buildDoc(S.acc,S,true).cut;}catch(_){} if(cut){S.truncated=true;S.cutWhy="shape";}}
+  /* Auto-escalate: a Fast answer with ungrounded commands re-runs in Deep (max accuracy). The Fast answer stays
+     on screen, dimmed, until the Deep answer starts to arrive. */
+  if(S.acc.trim()&&S.val.unver.length&&S.opts.corpus!==false&&!S.opts.deep&&!S.opts._auto&&!S.noAuto&&!S.truncated){
+    present(S);$("#ovfoot").hidden=true;$("#ovnote").innerHTML="";
+    const n=S.val.unver.length;
+    $("#ovwarn").innerHTML='<div class="bar esc" role="status"><span>'+ic("deep")+n+' command'+(n>1?'s':'')+' in this Fast answer '+(n>1?'weren’t':'wasn’t')+' grounded in the sources — re-running in Deep for accuracy</span><span class="dots"><i></i><i></i><i></i></span></div>';
+    return runStream(S.q,S.model,Object.assign({},S.opts,{deep:true,_auto:true}),{fresh:true,key:S.key,fallback:S});
+  }
+  present(S);cachePut(S);
+}
+function runStream(q,model,opts,x){
+  opts=Object.assign({},opts||{});x=x||{};
+  closeES();stopTick();hidePop();
+  const key=x.key||cacheKey(q,model,opts);
+  if(!x.fresh){const hit=cacheGet(key);if(hit){if(showCached(hit))return;cacheDrop(key);}}
+  const S=newState(q,model,opts);S.key=key;S.fallback=x.fallback||null;
+  const keep=!!(opts._auto&&S.fallback);
+  CUR=S;
+  document.body.classList.add("searched");document.body.classList.remove("kwmode");
+  const ov=$("#overview");
+  ov.className="show loading"+(keep?" stale":"");
+  $("#ovnote").innerHTML="";
+  if(!keep){
+    $("#ovbody").textContent="";BODY_OWNER=0;$("#ovwarn").innerHTML="";$("#ovfoot").hidden=true;
+    const w=$("#ovwrap");w.classList.remove("clamp");w.style.maxHeight="";
+    reserve();loadingPill();          // the slot and a disabled pill are there from the first frame
+    renderSources(S);                 // clears the previous answer's sources at once
+  }
+  updHead(S);
+  TICK=setInterval(()=>{if(CUR!==S||S.done||S.tText){stopTick();return;}updHead(S);},500);
+  const url="/api/ai?q="+encodeURIComponent(q)+"&model="+encodeURIComponent(model)+
+    "&corpus="+(opts.corpus===false?0:1)+(opts.tools?"&tools=1":"")+(opts.web?"&web=1":"")+(opts.deep?"&deep=1":"")+(opts.explain?"&explain=1":"")+(opts.situation?"&situation=1":"")+(opts.tgt?tgtParams(opts.tgt):"");
+  const es=new EventSource(url);ES=es;
+  const on=(name,fn)=>es.addEventListener(name,e=>{if(CUR!==S||ES!==es)return;let d=null;try{d=JSON.parse(e.data);}catch(_){}fn(d&&typeof d==="object"?d:{});});
+  on("status",d=>{S.sawStatus=true;if(typeof d.stage==="string")S.stage=d.stage;S.detail=typeof d.detail==="string"?d.detail:"";updHead(S);});
+  on("hits",d=>{
+    S.hits=normHits(d.hits);S.gotHits=true;S.srcSig="";
+    S.modelName=typeof d.model==="string"?d.model:"";S.autoWeb=!!d.auto_web;S.webNotice=typeof d.web_notice==="string"?d.web_notice.slice(0,400):"";
+    if(!S.sawStatus)S.detail="";
+    if((S.autoWeb||S.webNotice)&&!keep)banners(S);
+    if(shown()===S)renderSources(S);  // while the Fast answer is still on screen the rail stays with it (draw() swaps it)
+    updHead(S);if(S.acc)schedule();
+  });
+  on("token",d=>{if(typeof d.text==="string"&&d.text){S.acc+=d.text;schedule();}});
+  on("citation",d=>{
+    const c=d.citation;if(!c||typeof c!=="object")return;
+    S.cites.push({off:S.acc.length,source:str(c.source),title:str(c.title),index:(typeof c.index==="number"?c.index:null)});
+    schedule();
+  });
+  on("validation",d=>{
+    S.valNew=("checked" in d)||("failed" in d);
+    S.val=normVal({seen:true,unver:d.unverified,checked:d.checked,failed:d.failed});
+  });
+  /* "error" is BOTH the server's error event (has data) and EventSource's own connection error (no data).
+     Either way the stream is closed here, so EventSource can never auto-reconnect and re-run the query. */
+  es.addEventListener("error",e=>{
+    if(CUR!==S||ES!==es){es.close();return;}
+    if(typeof e.data==="string"){let m="";try{m=str((JSON.parse(e.data)||{}).message);}catch(_){}fail(S,m||"The server reported an error while writing the answer.");}
+    else fail(S,S.acc?"Connection lost before the answer finished.":"Couldn’t get an answer — the server returned an error or the connection dropped.");
+  });
+  on("done",d=>finish(S,d));
+}
+function stopNow(){
+  const S=CUR;if(!S||S.done)return;
+  closeES();stopTick();
+  if(S.fallback&&!S.tText)return fallBack(S,"Deep re-run stopped — the Fast answer above is complete; its unverified commands are marked.");
+  S.done=true;S.tDone=Date.now();S.stopped=true;present(S);
+}
+
+async function runKeyword(q){
+  closeES();stopTick();hidePop();CUR=null;
+  document.body.classList.add("searched","kwmode");
+  $("#overview").className="";
+  $("#rail").className="";$("#rail").innerHTML="";
+  const r=$("#results");r.className="";r.innerHTML=spin("searching offline");
+  histPut({kw:true,q:q});
+  try{const d=await (await fetch("/api/k?q="+encodeURIComponent(q))).json();if(CUR===null)renderHits(d.hits,"Keyword matches · offline");}
+  catch(e){r.innerHTML='<div class="err"><span class="et">'+esc(""+e)+'</span></div>';}
+}
+
+/* ---------- toggles, form, URL state ---------- */
+function syncToggles(){
+  const on={corpus:CORPUS,tools:TOOLS,web:WEB,kw:KW,deep:DEEP,explain:EXPLAIN,situation:SITUATION};
+  document.querySelectorAll('.toggle[data-tog]').forEach(t=>{t.classList.toggle('on',!!on[t.dataset.tog]);t.setAttribute("aria-pressed",String(!!on[t.dataset.tog]));});
+  $("#modes").classList.toggle('kw-active',KW);
+}
+function curOpts(){return {corpus:CORPUS,tools:TOOLS,web:WEB,deep:DEEP,explain:EXPLAIN,situation:SITUATION,tgt:tgtSig()};}
+/* o = the options of the answer the URL stands for (default: the toggles); model "escalate" is part of the state */
+function urlFor(q,o,model){
+  const p=new URLSearchParams();p.set("q",q);
+  if(!o&&KW)p.set("k","1");
+  else{
+    o=o||curOpts();
+    if(o.corpus===false)p.set("corpus","0");if(o.tools)p.set("tools","1");if(o.web)p.set("web","1");if(o.deep)p.set("deep","1");if(o.explain)p.set("explain","1");if(o.situation)p.set("situation","1");
+    if(model==="escalate")p.set("model","escalate");
+  }
+  return "?"+p.toString();
+}
+function setURL(q,push,o,model){
+  try{const u=urlFor(q,o,model);if(u===location.search)return;history[push?"pushState":"replaceState"]({q:q},"",u);}catch(e){}
+}
+function syncBox(){document.querySelector(".sbox").classList.toggle("has-text",!!$("#q").value.length);}
+/* strip a /k /web /tools /ai prefix (it sets the toggles), put the query in the box and the title. "" = nothing to run */
+function prep(q){
+  q=String(q||"").trim();if(!q)return "";
+  const m=q.match(/^\/(ai|k|web|tools)\s+(.*)$/s);
+  if(m){q=m[2].trim();
+    if(m[1]==="k"){KW=true;}
+    else{KW=false; if(m[1]==="web")WEB=true; if(m[1]==="tools")TOOLS=true;}
+    if(!q)return "";}
+  syncToggles();
+  $("#q").value=q;syncBox();
+  document.title=q+" — Foothold";
+  return q;
+}
+/* run a query typed/clicked by the user. push=true records it in history. */
+function submit(q,push){
+  q=prep(q);if(!q)return;
+  setURL(q,!!push);
+  if(KW)return runKeyword(q);
+  const opts=curOpts(),key=cacheKey(q,"default",opts);
+  /* pressing Enter again on the answer already on screen = ask again; anything else may come from the tab cache */
+  const again=!!(push&&CUR&&CUR.done&&CUR.key===key);
+  if(again)cacheDrop(key);
+  return runStream(q,"default",opts,{fresh:again});
+}
+/* was this page opened fresh (typed / pasted / followed link)? Only then may the URL's question be asked without a
+   click; a reload or a history entry restored by the browser must come from the cache. */
+let OPENED=(function(){try{const n=performance.getEntriesByType("navigation")[0];return !n||n.type==="navigate";}catch(e){return true;}})();
+function fromURL(){
+  const opened=OPENED;OPENED=false;
+  const p=new URLSearchParams(location.search);let q=(p.get("q")||"").trim();
+  if(!q){
+    closeES();stopTick();hidePop();CUR=null;
+    $("#overview").className="";$("#rail").className="";$("#rail").innerHTML="";$("#results").innerHTML="";
+    document.body.classList.remove("searched","kwmode","showhint");$("#q").value="";syncBox();document.title="Foothold — pentest AI search";
+    return;
+  }
+  KW=p.get("k")==="1";CORPUS=p.get("corpus")!=="0";TOOLS=p.get("tools")==="1";WEB=p.get("web")==="1";DEEP=p.get("deep")==="1";EXPLAIN=p.get("explain")==="1";SITUATION=p.get("situation")==="1";
+  if(!CORPUS&&!WEB&&!TOOLS)CORPUS=true;
+  const model=p.get("model")==="escalate"&&!KW?"escalate":"default";
+  q=prep(q);if(!q)return;
+  if(KW)return runKeyword(q);                       // offline and free: always run
+  const opts=curOpts(),key=cacheKey(q,model,opts),hit=cacheGet(key);
+  if(hit){if(showCached(hit))return;cacheDrop(key);}
+  if(opened)return runStream(q,model,opts,{fresh:true});
+  showAsk(q,model,opts);
+}
+$("#form").addEventListener("submit",e=>{e.preventDefault();submit($("#q").value,true);});
+window.addEventListener("popstate",()=>fromURL());
+function flip(key){
+  if(key==='kw'){ KW=!KW; }
+  else if(key==='explain'){ EXPLAIN=!EXPLAIN; }
+  else if(key==='situation'){ SITUATION=!SITUATION; }  // modifier: how the answer is written, not a source
+  else if(key==='deep'){ DEEP=!DEEP; }          // modifier: reranker accuracy, not a source — leaves KW/sources alone
+  else {
+    KW=false;                                   // picking an AI source leaves keyword mode
+    if(key==='corpus')CORPUS=!CORPUS; else if(key==='tools')TOOLS=!TOOLS; else if(key==='web')WEB=!WEB;
+    if(!CORPUS&&!WEB&&!TOOLS)CORPUS=true;        // never leave the AI overview with no source
+  }
+  syncToggles();
+}
+document.querySelectorAll('.toggle[data-tog]').forEach(t=>{
+  t.addEventListener("click",()=>{flip(t.dataset.tog);$("#q").focus();});
+  t.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();flip(t.dataset.tog);}});
+});
+$("#tgtbtn").addEventListener("click",()=>{
+  const p=$("#tgt"),open=p.hidden;p.hidden=!open;$("#tgtbtn").setAttribute("aria-expanded",String(open));
+  if(open){tgtSync();const f=p.querySelector('input[data-tf="ip"]');if(f)f.focus();}
+});
+document.querySelectorAll("#tgt input[data-tf]").forEach(i=>{
+  i.addEventListener("input",()=>{TGT[i.dataset.tf]=i.value.trim().slice(0,200);tgtChanged();});
+  i.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#tgtdone").click();}});
+});
+$("#tgtclear").addEventListener("click",()=>{TF.forEach(f=>{TGT[f]="";});document.querySelectorAll("#tgt input[data-tf]").forEach(i=>{i.value="";});tgtChanged();});
+$("#tgtdone").addEventListener("click",()=>{$("#tgt").hidden=true;$("#tgtbtn").setAttribute("aria-expanded","false");$("#q").focus();});
+window.addEventListener("storage",e=>{if(e.key===TKEY){tgtLoad();tgtChanged();}});      // another tab changed the target
+$("#histbtn").addEventListener("click",()=>{const p=$("#hist"),open=p.hidden;p.hidden=!open;$("#histbtn").setAttribute("aria-expanded",String(open));if(open)histSync();});
+$("#histdone").addEventListener("click",histClose);
+$("#histclear").addEventListener("click",()=>{histSave([]);histSync();});
+$("#histl").addEventListener("click",e=>{
+  const t=e.target.closest?e.target:null;if(!t)return;
+  let b;
+  if((b=t.closest(".hdel"))){histSave(histAll().filter(x=>x.id!==b.dataset.hd));return histSync();}
+  if((b=t.closest(".hopen")))histOpen(b.dataset.h);
+});
+window.addEventListener("storage",e=>{if(e.key===HKEY)histSync();});
+setInterval(histSync,5*60*1000);                 // lets entries older than 24 hours go while the page stays open
+document.querySelectorAll("#try [data-try]").forEach(b=>b.addEventListener("click",()=>submit(b.dataset.try,true)));
+$("#helpbtn").addEventListener("click",()=>{const on=document.body.classList.toggle("showhint");$("#helpbtn").setAttribute("aria-expanded",String(on));});
+$("#themetgl").addEventListener("click",toggleTheme);
+$("#themetgl").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggleTheme();}});
+$("#stopbtn").addEventListener("click",stopNow);
+$("#morebtn").addEventListener("click",()=>{
+  const S=CUR;if(!S)return;const was=S.expanded;expand(S,!was);
+  if(was){const r=$("#overview").getBoundingClientRect();if(r.top<0)$("#overview").scrollIntoView({block:"start"});}
+});
+
+/* clear-search button (shows when there's text; Esc also clears) */
+(function(){
+  const q=$("#q");
+  q.addEventListener("input",syncBox);
+  $("#clrq").addEventListener("click",()=>{q.value="";syncBox();q.focus();});
+  q.addEventListener("keydown",e=>{if(e.key==="Escape"&&q.value&&POP.hidden){q.value="";syncBox();}});
+  syncBox();
+})();
+
+/* ---------- clicks: copy buttons, placeholder pills, footer actions, chips ---------- */
+function copyText(txt,ok,bad){
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(ok).catch(()=>legacyCopy(txt,ok,bad));}
+  else legacyCopy(txt,ok,bad);
+}
+function legacyCopy(txt,ok,bad){   // fallback for non-secure contexts
+  const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
+  try{document.execCommand("copy")?ok():bad&&bad();}catch(_){bad&&bad();}finally{ta.remove();}
+}
+function flash(b,okText,base){b.textContent=okText;b.classList.add("ok");setTimeout(()=>{b.textContent=base;b.classList.remove("ok");},1200);}
+document.addEventListener("click",e=>{
+  const t=e.target;if(!t||!t.closest)return;
+  let b;
+  if((b=t.closest(".cb-same"))){               /* "same command as above" -> go to the copy that is shown */
+    const S=shown();if(S&&!S.expanded)expand(S,true);
+    const o=document.querySelector('#ovbody .cblock[data-cb="'+b.dataset.to+'"]');
+    if(o){o.scrollIntoView({block:"center",behavior:"smooth"});o.classList.add("flash");setTimeout(()=>o.classList.remove("flash"),1400);}
+    return;
+  }
+  if((b=t.closest(".cb-show"))){               /* show / hide this copy in place */
+    const box=b.closest(".cblock"),on=!box.classList.contains("shown"),S=shown();
+    box.classList.toggle("shown",on);b.textContent=on?"Hide":"Show";b.setAttribute("aria-expanded",String(on));
+    const pre=box.querySelector("pre");if(S&&S.sameOpen&&pre){const rc=box.querySelector("code[data-ci]"),k=(rc&&rc._raw!=null?rc._raw:pre.textContent).trim();if(on)S.sameOpen.add(k);else S.sameOpen.delete(k);}
+    return;
+  }
+  if((b=t.closest(".cb-tv"))){                 /* this box: your target values <-> the command as the source wrote it */
+    const box=b.closest(".cblock"),rc=box&&box.querySelector("code[data-ci]");if(!rc||rc._raw==null)return;
+    const k=rc._raw.trim();if(TV_OFF.has(k))TV_OFF.delete(k);else TV_OFF.add(k);
+    tvCtx(shown());tvApply($("#ovbody"));if(CUR)applyClamp(CUR);return;
+  }
+  if((b=t.closest(".copybtn"))){               /* copy button on command boxes -> clipboard: exactly the text in the box */
+    const pre=b.closest(".cblock").querySelector("pre");
+    copyText(pre?pre.textContent:"",()=>flash(b,"Copied ✓","Copy"),()=>flash(b,"✕","Copy"));return;
+  }
+  if((b=t.closest("code.cc"))){                /* inline command in a table cell: click to copy it exactly */
+    copyText(b.textContent,()=>{b.classList.add("ok");b.title="Copied ✓";setTimeout(()=>{b.classList.remove("ok");b.title="Click to copy";},1200);});return;
+  }
+  if((b=t.closest(".cb-ph"))){                 /* placeholder pill -> fill-in help under the box (state kept across redraws) */
+    const box=b.closest("[data-fk]"),pan=box&&box.querySelector(".cb-fill");if(!pan)return;
+    const open=pan.hidden;pan.hidden=!open;b.setAttribute("aria-expanded",String(open));
+    if(CUR){if(open)CUR.fillOpen.add(box.dataset.fk);else CUR.fillOpen.delete(box.dataset.fk);CUR.prev=[];applyClamp(CUR);}
+    return;
+  }
+  if((b=t.closest("a.chip"))){                 /* touch screens have no hover: first tap opens the source list, second tap follows the link */
+    const touch=e.pointerType?e.pointerType==="touch":(TOUCH&&e.detail>0);
+    if(touch&&!TAPWAS){e.preventDefault();showPop(b);}
+    return;
+  }
+  if(!POP.hidden&&!t.closest("#pop"))hidePop();
+  if((b=t.closest("#railall"))){
+    const S=shown();if(!S)return;S.showAll=!S.showAll;S.srcSig="";renderSources(S);
+    const wide=window.innerWidth>=1100,nb=$("#railall");
+    if(wide){if(!S.showAll)$("#rail").scrollTop=0;}
+    else if(S.showAll)$("#results").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+    if(nb)nb.focus({preventScroll:true});
+    return;
+  }
+  if((b=t.closest("[data-act]"))){
+    const S=CUR,act=b.dataset.act;if(!S)return;
+    if(act==="regen"){cacheDrop(S.key);const o=Object.assign({},S.opts);if(o._auto){delete o._auto;delete o.deep;}return runStream(S.q,S.model,o,{fresh:true});}
+    if(act==="ask")return runStream(S.q,S.model,S.opts,{fresh:true});
+    if(act==="esc"){      // the escalated answer becomes this history entry's state, so reload / Back return to it
+      const o=Object.assign({},S.opts,{_auto:false});
+      setURL(S.q,false,o,"escalate");
+      return runStream(S.q,"escalate",o,{fresh:false});
+    }
+    if(act==="copyans")return copyText(S.acc.trim(),()=>flash(b,"Copied ✓","Copy answer"),()=>flash(b,"✕","Copy answer"));
+    if(act==="unv"){expand(S,true);const el=document.querySelector("#ovbody .cblock.unv")||$("#ovwarn");if(el)el.scrollIntoView({block:"center"});return;}
+    if(act==="webmiss"){WEB=true;return submit(S.q,true);}
+    if(act==="fu"){
+      const fa=b.dataset.fa;
+      if(fa==="tools"){TOOLS=true;KW=false;return submit(S.q,true);}
+      if(fa==="web"){WEB=true;KW=false;return submit(S.q,true);}
+      if(fa==="deep"){DEEP=true;KW=false;return submit(S.q,true);}
+      if(fa==="q"&&b.dataset.q){window.scrollTo(0,0);return submit(b.dataset.q,true);}
+    }
+  }
+});
+let RZ=0;
+window.addEventListener("resize",()=>{clearTimeout(RZ);RZ=setTimeout(()=>{hidePop();fitRail();if(!CUR)return;if($("#ovbody").children.length&&!CUR.special)applyClamp(CUR);else if(!CUR.done)reserve();},120);});
+
+tgtLoad();tgtSync();histSync();
+syncToggles();
+loadStatus().then(()=>{if(CUR&&!CUR.done)updHead(CUR);});
+fromURL();
+</script>
+</body>
+</html>
