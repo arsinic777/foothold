@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Download the reference sources and build the search index. Run once after ./setup.sh;
+# Download the reference sources and build the search index (./setup.sh runs this for you).
 # later, scripts/sync.sh refreshes everything. Needs git and about 5 GB of free disk for the clones.
 set -e
 cd "$(dirname "$0")"
