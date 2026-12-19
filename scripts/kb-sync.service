@@ -1,0 +1,11 @@
+[Unit]
+Description=kb corpus sync (git pull + reindex)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# edit the path if kb lives elsewhere
+ExecStart=%h/kb/scripts/sync.sh
+Nice=10
+IOSchedulingClass=idle

@@ -1,0 +1,33 @@
+# kb live tier — SearXNG config. JSON API enabled; limiter off (single-user local).
+# The secret_key is replaced with a random value by searxng-up.sh on first start.
+use_default_settings:
+  engines:
+    keep_only:          # each engine tested alone on 2026-11-23 (eval: scratch engine test, 3 pentest queries each):
+      - duckduckgo      #   good results; CAPTCHAs after a burst
+      - yahoo           #   good results (7 per query)
+      - yandex          #   good results (15 per query)
+      - brave           #   works, but ~3 of 4 links come back as unusable redirect stubs; "too many requests" after a burst
+      # dropped: bing (searches only the first word: "chisel socks proxy" -> Home Depot chisels), google (access
+      # denied), mojeek + startpage (switched off upstream: proof-of-work CAPTCHA), qwant (access denied),
+      # yep (HTTP error), mwmbl (works but off-topic), stackoverflow (0 results)
+server:
+  secret_key: "CHANGE_ME_SECRET"
+  limiter: false         # no Valkey needed for one user
+  public_instance: false
+  bind_address: "0.0.0.0"
+search:
+  formats:
+    - html
+    - json               # <-- required, or ?format=json returns 403
+  suspended_times:       # SearXNG's defaults bench an engine for a DAY after one CAPTCHA, which is why the
+    SearxEngineAccessDenied: 600        # web tier kept coming back empty. Ten minutes is plenty for one user.
+    SearxEngineCaptcha: 600
+    SearxEngineTooManyRequests: 180
+    cf_SearxEngineCaptcha: 600
+    cf_SearxEngineAccessDenied: 600
+    recaptcha_SearxEngineCaptcha: 600
+engines:                 # these ship disabled and need switching on explicitly
+  - name: yahoo
+    disabled: false
+  - name: yandex
+    disabled: false
