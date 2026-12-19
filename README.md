@@ -1,0 +1,126 @@
+# Foothold
+
+**A local pentest search engine with cited AI answers.** One search box over a large corpus of
+offensive-security reference material (HackTricks, GTFOBins, PayloadsAllTheThings, The Hacker Recipes,
+LOLBAS, tool docs and wikis, and more). You get back an "AI overview" with every claim cited to
+the real upstream page, plus a fully offline keyword mode and a live web search tier.
+
+Built for OSCP / HTB-style study: stop hunting through ten tabs for the right command.
+
+![Foothold answering a SUID privesc question](screenshots/kb-ui-light.png)
+
+## What it does
+
+- **Corpus**: hybrid retrieval (local vectors + BM25, fused with RRF, then a local cross-encoder rerank).
+  Claude writes a grounded answer whose citations link to the source page. It can't invent a link,
+  because citations come from Anthropic `search_result` blocks.
+- **Tools**: answers centred on how to run a tool, drawn from tool READMEs, wikis and man-style docs.
+- **Web**: live search (Brave or Tavily API, or a local SearXNG) over trusted security sites, then
+  the same cited-answer writer. Use it for CVEs, exploits and recent writeups.
+- **Keyword**: BM25 only. **No AI and no network, so it's exam-safe.**
+- **My target**: save the target IP, your tun0 IP, domain and credentials in the browser. Command
+  placeholders like `<target>` and `<LHOST>` get filled in for you.
+- **Your notes** (optional): point it at your own markdown folder (e.g. an Obsidian vault) and
+  relevant notes show up under "📓 From your notes". Edits are picked up within about two minutes.
+
+Embeddings and reranking run **locally** (fastembed / ONNX, on the CPU by default). The Anthropic key is used
+only to write the answers.
+
+## Quick start (Linux / macOS)
+
+You need **Python 3.12+**, **git**, about **6 GB** of free disk, and an
+[Anthropic API key](https://console.anthropic.com/) for AI answers.
+
+```bash
+git clone https://github.com/<your-username>/foothold.git
+cd foothold
+
+./setup.sh        # 1. once: Python environment + creates .env
+nano .env         # 2. paste your key: ANTHROPIC_API_KEY=sk-ant-...
+./build.sh        # 3. once: downloads the sources and builds the index (long: grab a coffee)
+./run.sh          # 4. every time: starts it and opens http://127.0.0.1:8080
+```
+
+Stop it with `Ctrl+C`. `./build.sh --no-scrape` skips the documentation-website step if you're in a hurry.
+
+### Live web search (optional)
+
+Put **one** of these in `.env` and restart:
+
+```bash
+BRAVE_API_KEY=...     # https://brave.com/search/api/  (free tier works)
+TAVILY_API_KEY=...    # https://tavily.com/
+```
+
+No key? With Docker installed, `scripts/searxng-up.sh` runs a local SearXNG and Foothold uses it.
+
+### Your own notes (optional)
+
+```bash
+# in .env
+KB_NOTES_DIR=~/path/to/your/notes
+KB_NOTES_FOLDERS=Box Notes,Cheatsheets   # optional: only these top-level folders
+KB_COURSE_DIRS=Course Notes              # optional: folders of course/study notes
+```
+
+If your notes contain `Box Notes/<box name>/...`, asking "how did I root <box>" answers from that box's notes.
+
+## Privacy: what leaves your machine
+
+| Mode | What is sent |
+|---|---|
+| Keyword | **Nothing.** BM25 over your local index. |
+| Corpus / Tools | Your question + the ~8 retrieved chunks → Anthropic. |
+| Web | Your question → the search API / SearXNG; fetched page text + question → Anthropic. |
+
+Your notes are only sent when they're among the chunks retrieved for a question.
+
+## Keeping it fresh
+
+```bash
+scripts/sync.sh               # git-pull every source, rebuild the index, re-scrape the doc sites (~30-40 min)
+scripts/sync.sh --no-scrape   # git sources only
+```
+
+Nightly, with systemd (adjust the path in the `.service` file first):
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp scripts/kb-sync.{service,timer} ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now kb-sync.timer
+```
+
+## Adding a source
+
+Git repo: add a `Source(...)` row in `sources.py`, a line in `scripts/clone-corpus.sh`, then
+
+```bash
+scripts/clone-corpus.sh
+./venv/bin/python ingest.py --add --sources "<name>"
+```
+
+Documentation website: add an entry in `scrape.py`, then `./venv/bin/python scrape.py --source <name>`.
+`./venv/bin/python scrape.py --list` shows the ones already wired. `SOURCES-CATALOG.md` lists candidates.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `config.yaml` | paths, models, retrieval sizes, live-web allow-list |
+| `sources.py` | corpus registry (one row per source) |
+| `chunker.py` | heading-aware markdown chunking, never splits a code block |
+| `urlmap.py` | local file → canonical upstream URL (the citation) |
+| `embed.py` / `rerank.py` | local embeddings / cross-encoder reranker (fastembed, ONNX) |
+| `ingest.py` / `scrape.py` | build the index from git sources / documentation websites |
+| `retrieve.py` | keyword (BM25) and hybrid retrieval |
+| `generate.py` / `polish.py` | the cited, streamed answer and its clean-up |
+| `live.py` | live web tier |
+| `app.py` + `static/index.html` | server + UI |
+| `eval/` | retrieval and page tests |
+
+## Notes
+
+- Default model: Claude Haiku. The **Escalate → Sonnet** button re-runs a hard question on Sonnet.
+- A GPU is optional. If you place an onnxruntime-gpu runtime in `gpu-runtime/`, the reranker uses it.
+- Foothold indexes public documentation that you download yourself; each source keeps its own license.
+  Use it only against systems you're authorized to test.
