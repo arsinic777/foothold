@@ -28,15 +28,18 @@ only to write the answers.
 
 ## Quick start (Linux / macOS)
 
-You need **Python 3.12+**, **git**, about **6 GB** of free disk, and an
+You need **Python 3.12+**, **git**, about **8 GB** of free disk and **8 GB of RAM**, and an
 [Anthropic API key](https://console.anthropic.com/) for AI answers.
 
 ```bash
 git clone https://github.com/arsinic777/foothold.git
 cd foothold
-./setup.sh      # once: asks for your API key, then downloads the sources and builds the index (~30-40 min)
+./setup.sh      # once: asks for your API key, then downloads the sources and builds the index
 ./run.sh        # every time: starts it and opens http://127.0.0.1:8080
 ```
+
+The first build downloads 56 sources plus 11 documentation sites and indexes about 72,000 chunks on your CPU:
+about 1 hour 15 minutes on a 24-core desktop, longer on a laptop. You only do it once.
 
 That's it. Stop it with `Ctrl+C`. Keys live in `.env` (never committed); edit it any time and restart.
 
@@ -75,7 +78,7 @@ Your notes are only sent when they're among the chunks retrieved for a question.
 ## Keeping it fresh
 
 ```bash
-scripts/sync.sh               # git-pull every source, rebuild the index, re-scrape the doc sites (~30-40 min)
+scripts/sync.sh               # git-pull every source, rebuild the index, re-scrape the doc sites (about an hour)
 scripts/sync.sh --no-scrape   # git sources only
 ```
 

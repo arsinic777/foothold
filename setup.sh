@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One-time set-up: Python environment, your API key(s), then the search index.
-#   ./setup.sh            everything (asks for keys, then builds the index: ~30-40 min)
+#   ./setup.sh            everything (asks for keys, then builds the index: about an hour or more)
 #   ./setup.sh --no-build environment + keys only (build later with ./build.sh)
 set -e
 cd "$(dirname "$0")"
