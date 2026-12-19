@@ -1,0 +1,22 @@
+# never commit the key, the index, the clones, or the venv
+.env
+venv/
+index/
+repos/
+webdocs/
+web_cache/
+logs/
+__pycache__/
+*.pyc
+.fastembed_cache/
+gpu-runtime/
+backups/
+# generated / personal (kept out of the public repo)
+searxng/config/settings.yml
+searxng/data/
+data/
+kb/
+eval/page-tests/streams/
+eval/page-tests/shots/
+eval/overview/runs/
+*.pkl

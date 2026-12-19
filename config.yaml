@@ -1,0 +1,180 @@
+# kb — local pentest "AI Overview" search engine
+# Everything here is editable. Adding a corpus source = one row in sources.py + reindex.
+
+paths:
+  index_dir: index/lancedb        # LanceDB (embedded, no server)
+  repos_dir: repos                # git clones live here (scripts/clone-corpus.sh fills it)
+  webdocs_dir: webdocs            # scraped HTML doc-sites, cached as markdown
+  web_cache_dir: web_cache        # live /web fetch cache
+  logs_dir: logs
+
+embed:
+  # LOCAL, in-process embeddings via fastembed (ONNX). No Ollama, no network at query time.
+  # The Anthropic API key is used ONLY for /ai overview generation, never for embeddings.
+  model: BAAI/bge-small-en-v1.5   # 384-dim, ~130MB/worker — memory-safe on this box. bge-base/bge-m3 if RAM frees up.
+  fallback_model: BAAI/bge-small-en-v1.5
+  max_input_chars: 1000           # embed-input trim (~250 tokens) for speed. Full chunk text still stored + BM25-indexed.
+  threads: 8                      # ONNX intra-op threads (also caps OMP). 8 avoids oversubscription thrash on 24 cores.
+
+chunk:
+  target_chars: 1200              # ~300 tokens
+  max_chars: 1900                 # ~475 tokens (soft cap; never splits a code fence)
+  min_chars: 180
+  fence_split_chars: 1900         # split a fenced code block longer than this into re-wrapped
+                                  # sub-chunks (at line boundaries) so long usage/--help dumps stay
+                                  # retrievable and fit a small reranker's context. 0 = never split.
+
+retrieval:
+  top_k: 8                        # per-query pull, same as Google's AI Overview. Do not raise.
+  candidate_k: 40                 # per-modality candidates before RRF fusion
+  rrf_k: 60                       # RRF damping constant
+  tool_k: 8                       # tool-doc chunks fed to the 🛠 Tools section (reranker keeps these precise)
+  notes_k: 4                      # chunks of the user's OWN vault notes fed to "📓 From your notes"
+  course_k: 4                     # chunks of your course/study notes, KB_COURSE_DIRS (separate slots from notes_k)
+  notes_relevance_max: 0.65       # gate: skip the notes section if the nearest note is farther than this (L2).
+                                  # Measured: related ~0.37-0.62, unrelated ~0.79+. A named box bypasses the gate.
+  tool_relevance_max: 0.55        # gate: skip Tools section if nearest tool doc is farther than this (L2)
+  rerank:
+    # Cross-encoder reranker over the fused RRF candidate pool. RRF is only a rank-fusion;
+    # this reorders by true query<->doc relevance, giving stable top-k across phrasings.
+    # Applied in retrieve._fuse (hybrid + tool_hits only). /k keyword stays BM25-only/offline.
+    # TWO MODES: `fast` (default, lean) and `deep` (opt-in via the UI switch, max accuracy).
+    enabled: true
+    default_mode: fast               # fast = default answer; deep = user flips the 🎯 Deep switch
+    threads: 16                      # once-per-query, so safe to use more cores than the embedder's 8
+    device: auto                     # auto = graphics card when gpu-runtime/ is present (same scores, ~10x faster), else CPU. cpu = never use the card
+    gpu_mem_gb: 2                    # ceiling on the card's memory for the reranker, so it never crowds out hashcat
+    modes:
+      fast:
+        model: Xenova/ms-marco-MiniLM-L-12-v2   # 12-layer MiniLM, English, ~512-tok ctx, 0.12GB, ~8-10x faster
+        batch_size: 16               # used on the graphics card, where batch size barely matters
+        cpu_batch_size: 2            # used when the card is unavailable: 2x faster than 16 on CPU, identical scores
+        pool: 48                     # rerank more RRF candidates (model is cheap) for better recall
+        max_doc_chars: 2000          # ~512 tokens: the fast model truncates past that anyway
+        top_k: 8                     # match deep's chunk budget — completeness gap was mostly here
+        tool_k: 8                    # tool-doc chunks for the 🛠 Tools section
+        max_variants: 3              # query-expansion variants (step-split + synonyms); capped for latency
+      deep:
+        model: BAAI/bge-reranker-v2-m3-int8     # INT8 bge-reranker-v2-m3: 8k ctx, multilingual, most accurate
+        device: cpu                  # the int8 model is built for CPU; it gains nothing on the card
+        batch_size: 4                # small batch bounds peak attention memory on hex-dense chunks
+        pool: 64
+        max_doc_chars: 5000          # covers long usage/--help dumps (feroxbuster --depth at char 4721)
+        top_k: 8
+        tool_k: 8
+        max_variants: 4              # deep can afford one more expansion variant than fast
+  expand:
+    # Corpus-side query expansion: deterministic, offline (raw + core-term variants). Improves
+    # recall so the right chunk is in the pool under any phrasing; complements the reranker.
+    enabled: true
+    max_variants: 2
+
+generation:
+  provider: anthropic
+  default_model: claude-haiku-5-5     # DEFAULT. Haiku has no cyber safeguard, so it answers pentest content;
+                                      # Sonnet/Opus REFUSE offensive-security queries (stop_reason=refusal, category=cyber).
+  escalate_model: claude-sonnet-5-5   # "escalate" button — auto-falls back to Haiku when Sonnet refuses.
+  max_tokens: 8000                # generous ceiling: costs nothing unless used, and a too-low cap cut an answer off mid-table
+  effort: low                     # cheap + near-deterministic. Thinking is disabled in generate.py. (temperature param is rejected by the API.)
+  include_private: false          # never send chunks tagged private to the API
+  polish: true                    # deterministic wording clean-up while the answer streams (polish.py): we/our -> you/your,
+                                  # "The sources show that X" -> "X". Prose only, commands are never touched. false = raw model text
+
+server:
+  host: 127.0.0.1
+  port: 8080
+
+live:
+  enabled: true
+  searxng_url: http://127.0.0.1:8888
+  strict_allowlist: false         # false = OPEN web (trusted boosted, junk blocked, rest allowed); true = allow_domains only
+  expand_queries: true            # fan a query into targeted variants (raw + core + "exploit" + "vulnerability CVE")
+  max_queries: 3                  # how many variants to fan out per search (each one hits every engine; more = CAPTCHAs)
+  fetch_top_n: 8                  # pages fetched + fed to the overview
+  max_fetch_chars: 6000           # chars kept per page
+  timeout_s: 14
+  deep_max_queries: 4             # DEEP pass: more angle-diverse query variants (intent-aware)
+  api_max_queries: 2              # with a search API key in .env (BRAVE_API_KEY or TAVILY_API_KEY): query variants per
+                                  # question (each is one paid call; results are cached 6 h on disk)
+  api_min_interval_s: 1.1         # spacing between API calls (Brave's entry plan allows 1 request per second)
+  deep_fetch_top_n: 12            # DEEP pass: more pages fetched + read in full
+  deep_max_fetch_chars: 8000      # DEEP pass: longer page reads (full SO answers / doc sections)
+  auto_deep:
+    enabled: true                 # auto-fire a deep web pass when the local corpus comes up thin
+    max_corpus_distance: 0.50     # if the nearest knowledge chunk is farther than this (L2 distance),
+                                  # the corpus is thin -> run a deep web pass even if 🌐 Web is unchecked.
+                                  # Measured: in-corpus nearest ~0.25-0.44, out-of-corpus ~0.565-0.77;
+                                  # 0.50 is the clean separator (errs toward firing so a thin query
+                                  # still gets web help — a false fire only costs one extra web pass).
+  adaptive:                       # size the web pass from how well the corpus covers the question
+    weak_below: 2.5               # mean reranker score of the top 3 corpus hits below this = thin (uncovered measured -7.7..3.1)
+    strong_from: 4.0              # at or above this = strong (covered topics measured 3.2..8.3); between = medium
+    strong_pages: 3               # strong corpus: a few pages as a top-up (more only added noise in the blind test)
+    medium_pages: 6
+    weak_pages: 12                # thin corpus (or a CVE the corpus never mentions): the full deep pass
+  allow_domains:                  # TRUSTED security sources — always kept, boosted to the top
+    - exploit-db.com
+    - sploitus.com
+    - nvd.nist.gov
+    - cve.org
+    - cve.mitre.org
+    - cvedetails.com
+    - attack.mitre.org
+    - ippsec.rocks
+    - 0xdf.gitlab.io
+    - portswigger.net
+    - book.hacktricks.wiki
+    - cloud.hacktricks.wiki
+    - gtfobins.org
+    - lolbas-project.github.io
+    - packetstormsecurity.com
+    - rapid7.com
+    - github.com
+    - github.io
+    - hackerone.com
+    - hackingarticles.in
+    - infosecwriteups.com
+    - medium.com
+    - synacktiv.com
+    - assetnote.io
+    - projectdiscovery.io
+    - snyk.io
+    - tenable.com
+    - offsec.com
+    - offensive-security.com
+    - pentestmonkey.net
+    - redteamrecipe.com
+    - swisskyrepo.github.io
+    - trustedsec.com
+    - vulners.com
+    - packetstorm.news
+    - exploitalert.com
+    - stackexchange.com
+    - serverfault.com
+  block_domains:                  # obvious non-technical / SEO junk — dropped in open mode
+    - pinterest.com
+    - quora.com
+    - facebook.com
+    - instagram.com
+    - tiktok.com
+    - youtube.com
+    - w3schools.com
+    - scribd.com
+    - coursehero.com
+  high_signal_domains:            # HIGH-SIGNAL technical sources — boosted to tier 2, and +1 over
+                                  # security sources on how-to/tooling queries (intent-aware routing,
+                                  # NOT suppression: security sources still surface). Kept in strict mode.
+    - stackoverflow.com
+    - superuser.com
+    - askubuntu.com
+    - serverfault.com
+    - stackexchange.com
+    - unix.stackexchange.com
+    - github.com
+    - gitlab.com
+    - man7.org
+    - readthedocs.io
+    - readthedocs.org
+    - docs.python.org
+    - developer.mozilla.org
+    - kernel.org
