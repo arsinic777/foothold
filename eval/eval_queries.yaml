@@ -1,0 +1,63 @@
+# Retrieval eval — real OSCP/HTB box situations. After any chunk/model/prompt change, run:
+#   python eval/run_eval.py
+# A query passes if a relevant chunk lands in the top-3 (expect_any = terms; expect_url = substring).
+- q: "linux privilege escalation via SUID binaries"
+  expect_any: ["suid", "privilege escalation"]
+- q: "break out of restricted shell with awk"
+  expect_url: "gtfobins.org/gtfobins/awk"
+- q: "gtfobins find suid shell"
+  expect_url: "gtfobins.org/gtfobins/find"
+- q: "kerberoasting extract service account hashes"
+  expect_any: ["kerberoast", "GetUserSPNs", "service ticket"]
+- q: "AS-REP roasting users without preauth"
+  expect_any: ["asrep", "preauth", "GetNPUsers"]
+- q: "SMB null session enumeration"
+  expect_any: ["null session", "smbclient", "enum4linux"]
+- q: "Log4Shell JNDI LDAP exploitation port 1389"
+  expect_any: ["jndi", "ldap", "log4j", "1389"]
+- q: "potato privilege escalation SeImpersonate"
+  expect_any: ["potato", "seimpersonate", "juicypotato"]
+- q: "nmap scan all ports fast then service version"
+  expect_any: ["-p-", "-sV", "nmap"]
+- q: "pass the hash with impacket psexec"
+  expect_any: ["pass the hash", "psexec", "ntlm"]
+- q: "mysql udf privilege escalation to root"
+  expect_any: ["udf", "mysql", "raptor"]
+- q: "writable /etc/passwd add root user openssl"
+  expect_any: ["/etc/passwd", "openssl passwd"]
+- q: "linux capabilities cap_setuid privesc"
+  expect_any: ["capabilit", "cap_setuid", "getcap"]
+- q: "windows unquoted service path privesc"
+  expect_any: ["unquoted service", "service path"]
+- q: "ligolo-ng pivoting tunnel setup"
+  expect_any: ["ligolo", "tun", "pivot"]
+- q: "chisel reverse socks proxy"
+  expect_any: ["chisel", "socks", "reverse"]
+- q: "crackmapexec smb spray and shares"
+  expect_any: ["crackmapexec", "netexec", "smb"]
+- q: "bloodhound collect data sharphound"
+  expect_any: ["bloodhound", "sharphound"]
+- q: "sudo -l GTFOBins vim shell escape"
+  expect_url: "gtfobins.org/gtfobins/vim"
+- q: "python pty spawn upgrade tty shell"
+  expect_any: ["pty.spawn", "stty raw", "upgrade"]
+- q: "wordpress wpscan enumerate users plugins"
+  expect_any: ["wpscan", "wordpress"]
+- q: "ffuf directory fuzzing with wordlist"
+  expect_any: ["ffuf", "FUZZ", "wordlist"]
+- q: "LFI to RCE php filter wrapper"
+  expect_any: ["lfi", "php://filter", "wrapper"]
+- q: "ssti jinja2 server side template injection payload"
+  expect_any: ["ssti", "jinja", "template"]
+- q: "nfs no_root_squash privilege escalation"
+  expect_any: ["no_root_squash", "nfs"]
+- q: "docker socket container escape"
+  expect_any: ["docker.sock", "container", "escape"]
+- q: "cron job writable script privesc"
+  expect_any: ["cron", "writable"]
+- q: "kerberos golden ticket mimikatz"
+  expect_any: ["golden ticket", "krbtgt", "mimikatz"]
+- q: "responder llmnr poisoning capture hashes"
+  expect_any: ["responder", "llmnr", "ntlmv2"]
+- q: "john the ripper crack ssh key passphrase"
+  expect_any: ["ssh2john", "john", "passphrase"]
