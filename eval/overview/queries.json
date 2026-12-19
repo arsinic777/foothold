@@ -1,0 +1,142 @@
+[
+ {
+  "id": "q01",
+  "q": "how do i kerberoast with impacket",
+  "tools": false
+ },
+ {
+  "id": "q02",
+  "q": "what is kerberoasting",
+  "tools": false
+ },
+ {
+  "id": "q03",
+  "q": "scan all tcp ports with nmap",
+  "tools": true
+ },
+ {
+  "id": "q04",
+  "q": "how do i upgrade to a fully interactive shell",
+  "tools": false
+ },
+ {
+  "id": "q05",
+  "q": "windows privilege escalation with seimpersonate",
+  "tools": false
+ },
+ {
+  "id": "q06",
+  "q": "difference between psexec wmiexec and evil-winrm",
+  "tools": false
+ },
+ {
+  "id": "q07",
+  "q": "how do i kerberoast then crack the hash",
+  "tools": false
+ },
+ {
+  "id": "q08",
+  "q": "how did i get root on vaccine",
+  "tools": false
+ },
+ {
+  "id": "q09",
+  "q": "how do i transfer files to a windows target",
+  "tools": false
+ },
+ {
+  "id": "q10",
+  "q": "what is the difference between a bind shell and a reverse shell",
+  "tools": false
+ },
+ {
+  "id": "q11",
+  "q": "how do i brute force ssh with hydra",
+  "tools": true
+ },
+ {
+  "id": "q12",
+  "q": "sql injection union attack steps",
+  "tools": false
+ },
+ {
+  "id": "h01",
+  "q": "how do i enumerate smb shares",
+  "tools": false
+ },
+ {
+  "id": "h02",
+  "q": "what is pass the hash",
+  "tools": false
+ },
+ {
+  "id": "h03",
+  "q": "crack a zip file password with john",
+  "tools": false
+ },
+ {
+  "id": "h04",
+  "q": "linux privilege escalation with sudo -l",
+  "tools": false
+ },
+ {
+  "id": "h05",
+  "q": "nmap vs rustscan",
+  "tools": false
+ },
+ {
+  "id": "h06",
+  "q": "how do i set up a pivot with chisel",
+  "tools": false
+ },
+ {
+  "id": "h07",
+  "q": "what did i use for privesc on oopsie",
+  "tools": false
+ },
+ {
+  "id": "h08",
+  "q": "how do i find vhosts with ffuf",
+  "tools": true
+ },
+ {
+  "id": "h09",
+  "q": "what is ssrf",
+  "tools": false
+ },
+ {
+  "id": "h10",
+  "q": "asreproast with impacket then crack it",
+  "tools": false
+ },
+ {
+  "id": "s01",
+  "q": "i have a shell as www-data on a linux box and sudo -l says i can run /usr/bin/vim as root with no password, how do i get root",
+  "tools": false
+ },
+ {
+  "id": "s02",
+  "q": "i have creds svc_tgs:GPPstillStandingStrong2k18 for the domain active.htb, the dc is 10.10.10.100, how do i kerberoast",
+  "tools": false
+ },
+ {
+  "id": "s03",
+  "q": "nmap shows port 445 open on 10.129.14.128 and i have no credentials, what do i do next",
+  "tools": false
+ },
+ {
+  "id": "s04",
+  "q": "whoami /priv shows SeImpersonatePrivilege enabled on a windows server 2019 box, i have a shell as iis apppool, how do i get system",
+  "tools": false
+ },
+ {
+  "id": "s05",
+  "q": "i got a reverse shell with netcat on a linux target but arrow keys and ctrl-c dont work, my ip is 10.10.14.7",
+  "tools": false
+ },
+ {
+  "id": "s06",
+  "q": "i have an ntlm hash for administrator aad3b435b51404eeaad3b435b51404ee:32693b11e6aa90eb43d32c72a07ceea6 and winrm is open on 10.10.10.5",
+  "tools": false
+ }
+]
