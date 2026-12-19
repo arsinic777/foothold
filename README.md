@@ -32,20 +32,17 @@ You need **Python 3.12+**, **git**, about **6 GB** of free disk, and an
 [Anthropic API key](https://console.anthropic.com/) for AI answers.
 
 ```bash
-git clone https://github.com/<your-username>/foothold.git
+git clone https://github.com/arsinic777/foothold.git
 cd foothold
-
-./setup.sh        # 1. once: Python environment + creates .env
-nano .env         # 2. paste your key: ANTHROPIC_API_KEY=sk-ant-...
-./build.sh        # 3. once: downloads the sources and builds the index (long: grab a coffee)
-./run.sh          # 4. every time: starts it and opens http://127.0.0.1:8080
+./setup.sh      # once: asks for your API key, then downloads the sources and builds the index (~30-40 min)
+./run.sh        # every time: starts it and opens http://127.0.0.1:8080
 ```
 
-Stop it with `Ctrl+C`. `./build.sh --no-scrape` skips the documentation-website step if you're in a hurry.
+That's it. Stop it with `Ctrl+C`. Keys live in `.env` (never committed); edit it any time and restart.
 
 ### Live web search (optional)
 
-Put **one** of these in `.env` and restart:
+`./setup.sh` asks for a Brave key. Or put **one** of these in `.env` and restart:
 
 ```bash
 BRAVE_API_KEY=...     # https://brave.com/search/api/  (free tier works)
