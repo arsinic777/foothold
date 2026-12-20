@@ -189,18 +189,26 @@ def _pack(units, breadcrumb):
     return chunks
 
 
+_EMPH = re.compile(r"(\*\*|__)(.+?)\1")
+
+
+def _plain(h):
+    """Heading text for display (titles, breadcrumbs): drop **bold**/__bold__ markers. Anchors still use the raw heading."""
+    return _EMPH.sub(r"\2", h).strip() if h else h
+
+
 def chunk_markdown(text, root, doc_title):
     """Generic markdown chunker. Returns list of {text, heading_path, anchor, title}."""
     text = clean_markdown(text)
     out = []
     for sec in _split_sections(text):
         heads = sec["heads"]
-        crumb_parts = [root] + [h[1] for h in heads]
+        crumb_parts = [root] + [_plain(h[1]) for h in heads]
         if not heads and doc_title:
             crumb_parts.append(doc_title)
         breadcrumb = " > ".join(crumb_parts)
         anchor = slugify(heads[-1][1]) if heads else None
-        title = heads[-1][1] if heads else doc_title
+        title = _plain(heads[-1][1]) if heads else doc_title
         units = _atomic_units(sec["lines"])
         for body in _pack(units, breadcrumb):
             out.append({"text": body, "heading_path": breadcrumb, "anchor": anchor, "title": title})
