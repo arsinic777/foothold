@@ -1,4 +1,4 @@
-# Foothold — pinned to what's verified working on this box (Python 3.12)
+# Foothold Python dependencies (tested on Python 3.12)
 lancedb==0.41.0
 tantivy==0.27.0
 anthropic==2.11.0
@@ -13,5 +13,4 @@ markdownify
 pyyaml==6.0.3
 fastembed==0.9.1
 numpy==2.5.5
-python-frontmatter
-tqdm
+tqdm            # not imported by Foothold, but lancedb needs it and does not install it
