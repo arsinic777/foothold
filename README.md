@@ -21,7 +21,7 @@ Built for OSCP / HTB-style study: stop hunting through ten tabs for the right co
 - My target: save the target IP, your tun0 IP, domain and credentials in the browser. Command
   placeholders like `<target>` and `<LHOST>` get filled in for you.
 - Your notes (optional): point it at your own markdown folder (e.g. an Obsidian vault) and
-  relevant notes show up under "📓 From your notes". Edits are picked up within about two minutes.
+  relevant notes show up under "From your notes". Edits are picked up within about two minutes.
 
 Embeddings and reranking run locally (fastembed / ONNX, on the CPU by default). The Anthropic key is used
 only to write the answers.
