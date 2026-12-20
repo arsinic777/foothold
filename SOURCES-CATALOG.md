@@ -11,7 +11,7 @@ are stamped at build time by `ingest.py` (`git log -1 --format=%cs` → `repo_da
 > (SecLists, nuclei-templates, FuzzDB, HijackLibs) are blocked on an unbuilt paths-only-BM25
 > ingest path — do NOT embed them; user chose to leave all yellows out. Remaining Tier 3 = out-of-scope skips.
 
-## ★ TIER 1 — core doc wikis (ingest first)
+## TIER 1 — core doc wikis (ingest first)
 | Source | Repo / URL | Notes |
 |---|---|---|
 | HackTricks | `github.com/HackTricks-wiki/hacktricks` | INGESTED. Site book.hacktricks.wiki (Jan 2025 move, Google-delisted — cite the clone). |
@@ -27,7 +27,7 @@ are stamped at build time by `ingest.py` (`git log -1 --format=%cs` → `repo_da
 | PEASS-ng | `github.com/peass-ng/PEASS-ng` | Privesc enum (index READMEs/checks). Org moved carlospolop→peass-ng. |
 | OWASP WSTG | `github.com/OWASP/wstg` | Web Security Testing Guide. |
 
-## ★ TIER 2 — cheatsheets, payloads, privesc, wordlist refs
+## TIER 2 — cheatsheets, payloads, privesc, wordlist refs
 | Source | Repo / URL | Notes |
 |---|---|---|
 | 0xdf | `0xdf.gitlab.io` (scrape) | `scrape.py --source 0xdf` (cheatsheets). |
@@ -44,12 +44,12 @@ are stamped at build time by `ingest.py` (`git log -1 --format=%cs` → `repo_da
 | NetExec | `github.com/Pennyw0rth/NetExec` | CME successor. |
 | Nmap NSE / man | `nmap.org/book/man.html` (scrape) | `scrape.py --source nmap`. |
 
-## ★ TIER 3 — domain wikis
+## TIER 3 — domain wikis
 Hacking the Cloud, OWASP MASTG/MASVS, LOOBins, LOLDrivers, HijackLibs, Nightmare, CTF101
 (outage 2026-11-19), ROP Emporium (`scrape.py --source ropemporium`), Aircrack-ng
 (`scrape.py --source aircrack`), WiFi Arsenal, HardwareAllTheThings.
 
-## ★ TIER 4 — tool docs, C2, recon, meta, reporting
+## TIER 4 — tool docs, C2, recon, meta, reporting
 Impacket (SecureAuthCorp→fortra), hashcat, BloodHound CE, Ligolo-ng, Chisel,
 reverse-shell-generator, Penelope, pwncat-cs (archived 2026-08-17 — UNMAINTAINED), Sliver,
 Mythic, GhostPack/Rubeus, Havoc (archived 2026-02-20 — UNMAINTAINED), awesome-osint,
