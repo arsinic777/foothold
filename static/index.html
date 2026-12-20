@@ -618,12 +618,12 @@ let STATUS={}, CORPUS=true, TOOLS=false, WEB=false, KW=false, DEEP=false, EXPLAI
 let CUR=null, ES=null, RAF=0, TICK=0, SEQ=0, BODY_OWNER=0;
 
 /* theme toggle */
-(function(){let t=null;try{t=localStorage.getItem('kb-theme');}catch(e){} if(t==='dark'||t==='light') document.documentElement.setAttribute('data-theme',t);})();
+(function(){let t=null;try{t=localStorage.getItem('foothold-theme');}catch(e){} if(t==='dark'||t==='light') document.documentElement.setAttribute('data-theme',t);})();
 function toggleTheme(){
   const cur=document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
   const nx=cur==='dark'?'light':'dark';
   document.documentElement.setAttribute('data-theme',nx);
-  try{localStorage.setItem('kb-theme',nx);}catch(e){}
+  try{localStorage.setItem('foothold-theme',nx);}catch(e){}
 }
 
 /* ---------- escaping / urls ---------- */
@@ -734,7 +734,7 @@ function inline(s,o){
    A placeholder is filled only when its meaning is certain: an unambiguous name (<target-ip>, <LHOST>, <user>),
    or the answer's own "Fill in:" list says which value it takes. A bare <IP> is the target in a scan and the
    attacker in a reverse shell, so without that it is left alone: an unfilled placeholder is safe, a wrong one is not. */
-const TKEY="kb-target",TF=["ip","me","domain","user","password","hash"];
+const TKEY="foothold-target",TF=["ip","me","domain","user","password","hash"];
 const TV_LABEL={ip:"target IP",me:"your IP",domain:"domain",user:"user",password:"password",hash:"hash"};
 let TGT={ip:"",me:"",domain:"",user:"",password:"",hash:""},TGT_VER=0;
 const TV_OFF=new Set();      // commands the reader switched back to the source's wording
@@ -1175,9 +1175,9 @@ function resolveCard(c,hits){
     if(h.origin!=="caveat")s+=1;
     if(s>sc){sc=s;ku=k;}
   });
-  let kb=-1;
-  if(c.index!=null)kb=hits.findIndex(h=>h&&h.bi!=null&&h.bi===c.index);
-  if(kb>=0&&(ku<0||!c.source||hits[kb].url===c.source))return kb;
+  let ki=-1;
+  if(c.index!=null)ki=hits.findIndex(h=>h&&h.bi!=null&&h.bi===c.index);
+  if(ki>=0&&(ku<0||!c.source||hits[ki].url===c.source))return ki;
   if(ku>=0)return ku;
   if(c.title)return hits.findIndex(h=>h&&((h.heading_path&&c.title.slice(-h.heading_path.length)===h.heading_path)||(h.title&&h.title===c.title)));
   return -1;
@@ -1858,7 +1858,7 @@ function present(S){
 }
 
 /* ---------- session cache (Back / reload without a new model call) ---------- */
-const CKEY="kb-aio-cache-v1";
+const CKEY="foothold-aio-cache-v1";
 function cacheKey(q,model,o){return JSON.stringify([q,model,o.corpus===false?0:1,o.tools?1:0,o.web?1:0,o.deep?1:0,o.explain?1:0,o.situation?1:0,typeof o.tgt==="string"?o.tgt:""]);}
 function cacheAll(){try{const a=JSON.parse(sessionStorage.getItem(CKEY)||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}}
 function cacheGet(key){const e=cacheAll().find(x=>x&&x.key===key);return e&&typeof e.acc==="string"?e:null;}
@@ -1876,7 +1876,7 @@ function cacheDrop(key){try{sessionStorage.setItem(CKEY,JSON.stringify(cacheAll(
    Kept in this browser (localStorage), never sent anywhere. An entry holds the whole answer as it was shown, so
    opening it costs no model call. Entries older than 24 hours are dropped whenever the list is read; the list is
    read at page load, whenever it is shown, and every few minutes. */
-const HKEY="kb-history-v1",HMAX=80,HTTL=24*3600*1000;
+const HKEY="foothold-history-v1",HMAX=80,HTTL=24*3600*1000;
 function histSave(a){
   a=a.slice(0,HMAX);
   for(;;){

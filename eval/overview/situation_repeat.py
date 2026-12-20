@@ -11,7 +11,7 @@ out = sys.argv[1]; os.makedirs(out, exist_ok=True)
 reps = int(sys.argv[2]) if len(sys.argv) > 2 else 3
 only = set(sys.argv[3].split(",")) if len(sys.argv) > 3 and sys.argv[3] != "all" else None
 if len(sys.argv) > 4 and sys.argv[4] not in ("", "-"):
-    from kbconfig import CFG
+    from foothold_config import CFG
     CFG["generation"]["effort"] = sys.argv[4]
 qs = [(i, q) for i, q, explain in QS if i.startswith("s") and (not only or i in only)]
 cp = sys.argv[5] if len(sys.argv) > 5 else os.path.join(out, "retr.pkl")

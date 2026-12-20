@@ -8,7 +8,7 @@ const ok = (name, cond, detail) => { n++; if (!cond) { fails++; console.log('FAI
   const { c, page } = await T.ctx(b, { mock: 'new_shape' });
   await page.goto(T.BASE + '/');
   const rows = () => page.$$eval('#histl .hrow', r => r.map(x => ({ q: x.querySelector('.hq').textContent, m: x.querySelector('.hm').textContent, t: x.querySelector('.ht').textContent })));
-  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('kb-history-v1') || '[]'));
+  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('foothold-history-v1') || '[]'));
   const aiReqs = async () => (await T.log()).length;
 
   ok('start: History button there, no count', await page.isVisible('#histbtn') && !(await page.isVisible('#histn')));
@@ -58,16 +58,16 @@ const ok = (name, cond, detail) => { n++; if (!cond) { fails++; console.log('FAI
   ok('opening it runs the offline search again, no model call', await aiReqs() === 3 && /k=1/.test(page.url()) && await page.evaluate(() => document.body.classList.contains('kwmode')));
 
   // 24 hours
-  await page.evaluate(() => { const a = JSON.parse(localStorage.getItem('kb-history-v1')); a[a.length - 1].ts = Date.now() - 25 * 3600 * 1000; a[1].ts = Date.now() - 23 * 3600 * 1000; localStorage.setItem('kb-history-v1', JSON.stringify(a)); histSync(); });
+  await page.evaluate(() => { const a = JSON.parse(localStorage.getItem('foothold-history-v1')); a[a.length - 1].ts = Date.now() - 25 * 3600 * 1000; a[1].ts = Date.now() - 23 * 3600 * 1000; localStorage.setItem('foothold-history-v1', JSON.stringify(a)); histSync(); });
   ok('an entry older than 24 hours is gone, from the list and from storage', (await page.textContent('#histn')) === '2' && (await stored()).length === 2 && !(await stored()).some(x => x.q === 'how do i unpack a folder'), (await stored()).map(x => x.q));
   await page.click('#histbtn'); r = await rows();
   ok('one from 23 hours ago is still there', r.length === 2 && r.some(x => /^(yest\. )?\d\d:\d\d$/.test(x.t)), r);
-  await page.evaluate(() => { localStorage.setItem('kb-history-v1', JSON.stringify([{ id: 'x', q: 'broken entry', ts: Date.now(), key: 'x', acc: 5 }, { nope: 1 }, 'junk'])); histSync(); });
+  await page.evaluate(() => { localStorage.setItem('foothold-history-v1', JSON.stringify([{ id: 'x', q: 'broken entry', ts: Date.now(), key: 'x', acc: 5 }, { nope: 1 }, 'junk'])); histSync(); });
   r = await rows();
   ok('damaged storage: junk dropped, a broken entry is offered as a new search instead of crashing', r.length === 1);
   await page.click('#histl .hopen'); await page.waitForTimeout(300);
   ok('  ... and that costs no model call', await aiReqs() === 3 && page._errors.length === 0, [await aiReqs(), page._errors]);
-  await page.evaluate(() => { localStorage.setItem('kb-history-v1', '{not json'); histSync(); });
+  await page.evaluate(() => { localStorage.setItem('foothold-history-v1', '{not json'); histSync(); });
   ok('unreadable storage counts as empty', !(await page.isVisible('#histn')));
 
   // remove one, clear all, text is never markup
@@ -78,7 +78,7 @@ const ok = (name, cond, detail) => { n++; if (!cond) { fails++; console.log('FAI
   await page.click('#histl .hrow:nth-child(1) .hdel');
   ok('× removes one entry', (await rows()).length === 1 && (await stored()).length === 1);
   await page.click('#histclear');
-  ok('Clear history empties the list and the storage', (await rows()).length === 0 && (await page.evaluate(() => localStorage.getItem('kb-history-v1'))) === null && !(await page.isVisible('#histn')));
+  ok('Clear history empties the list and the storage', (await rows()).length === 0 && (await page.evaluate(() => localStorage.getItem('foothold-history-v1'))) === null && !(await page.isVisible('#histn')));
   await page.evaluate(() => { for (let i = 0; i < 95; i++) histPut({ key: 'k' + i, q: 'q' + i, acc: 'a', opts: {} }); });
   ok('at most 80 entries are kept, the newest ones', (await stored()).length === 80 && (await stored())[0].q === 'q94');
   await page.evaluate(() => histSave([]));

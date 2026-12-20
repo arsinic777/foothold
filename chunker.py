@@ -4,7 +4,7 @@ for GTFOBins (one chunk per binary x function) and LOLBAS (one chunk per entry).
 import re
 import yaml
 
-from kbconfig import CFG
+from foothold_config import CFG
 
 TARGET = CFG["chunk"]["target_chars"]
 MAXC = CFG["chunk"]["max_chars"]

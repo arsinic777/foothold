@@ -1,4 +1,4 @@
-# kb — pinned to what's verified working on this box (Python 3.12)
+# Foothold — pinned to what's verified working on this box (Python 3.12)
 lancedb==0.41.0
 tantivy==0.27.0
 anthropic==2.11.0

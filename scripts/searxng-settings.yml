@@ -1,4 +1,4 @@
-# kb live tier — SearXNG config. JSON API enabled; limiter off (single-user local).
+# Foothold live tier — SearXNG config. JSON API enabled; limiter off (single-user local).
 # The secret_key is replaced with a random value by searxng-up.sh on first start.
 use_default_settings:
   engines:

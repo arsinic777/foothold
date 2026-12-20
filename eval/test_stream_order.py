@@ -5,7 +5,7 @@ import os, random, sys
 from types import SimpleNamespace as NS
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import generate
-from kbconfig import CFG
+from foothold_config import CFG
 from polish import polish
 fails = 0
 

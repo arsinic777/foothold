@@ -1,4 +1,4 @@
-# kb — local pentest "AI Overview" search engine
+# Foothold — local pentest "AI Overview" search engine
 # Everything here is editable. Adding a corpus source = one row in sources.py + reindex.
 
 paths:
@@ -30,7 +30,7 @@ retrieval:
   rrf_k: 60                       # RRF damping constant
   tool_k: 8                       # tool-doc chunks fed to the 🛠 Tools section (reranker keeps these precise)
   notes_k: 4                      # chunks of the user's OWN vault notes fed to "📓 From your notes"
-  course_k: 4                     # chunks of your course/study notes, KB_COURSE_DIRS (separate slots from notes_k)
+  course_k: 4                     # chunks of your course/study notes, FOOTHOLD_COURSE_DIRS (separate slots from notes_k)
   notes_relevance_max: 0.65       # gate: skip the notes section if the nearest note is farther than this (L2).
                                   # Measured: related ~0.37-0.62, unrelated ~0.79+. A named box bypasses the gate.
   tool_relevance_max: 0.55        # gate: skip Tools section if nearest tool doc is farther than this (L2)

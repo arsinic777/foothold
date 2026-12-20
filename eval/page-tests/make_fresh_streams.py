@@ -3,7 +3,7 @@
 whole render test can be run over FRESH model output instead of only the twelve recorded answers:
 
     python3 make_fresh_streams.py <answers dir>            # writes streams/fresh_<id>.jsonl + .expect.json
-    KB_STREAMS=$(python3 make_fresh_streams.py <dir>) node test_render.js
+    FOOTHOLD_STREAMS=$(python3 make_fresh_streams.py <dir>) node test_render.js
     python3 make_fresh_streams.py --clean                  # removes streams/fresh_*
 
 No model call. Source cards are borrowed from new_q01 (the answers carry no citation events)."""

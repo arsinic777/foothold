@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Start the local SearXNG for the live /web tier. Serves JSON at http://127.0.0.1:8888
 set -euo pipefail
-KB="$(cd "$(dirname "$0")/.." && pwd)"
-DIR="$KB/searxng"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+DIR="$ROOT/searxng"
 mkdir -p "$DIR/config" "$DIR/data"
 
 # Install our settings with a fresh random secret (only if not already customized)
 if ! grep -q 'secret_key: "[0-9a-f]\{32,\}"' "$DIR/config/settings.yml" 2>/dev/null; then
   SECRET="$(openssl rand -hex 32)"
-  sed "s/CHANGE_ME_SECRET/$SECRET/" "$KB/scripts/searxng-settings.yml" > "$DIR/config/settings.yml"
+  sed "s/CHANGE_ME_SECRET/$SECRET/" "$ROOT/scripts/searxng-settings.yml" > "$DIR/config/settings.yml"
   echo "wrote $DIR/config/settings.yml with a new secret_key"
 fi
 

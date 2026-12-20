@@ -6,7 +6,7 @@ import json
 
 import lancedb
 
-from kbconfig import path, TABLE_NAME
+from foothold_config import path, TABLE_NAME
 import embed
 
 

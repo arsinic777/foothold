@@ -1,4 +1,4 @@
-"""Config loader. Resolves paths relative to the kb/ project root and loads .env."""
+"""Config loader. Resolves paths relative to the project root and loads .env."""
 import os
 import pathlib
 import yaml
@@ -41,7 +41,7 @@ def _gpu_runtime():
     """Optional GPU build of onnxruntime (+ the CUDA/cuDNN libraries) kept OUTSIDE the venv, in
     gpu-runtime/. Putting it first on the import path lets the reranker run on the graphics card
     (~0.4s instead of 2-5s per pass, identical scores). Must happen before onnxruntime is imported,
-    which is why it lives here: every module imports kbconfig first. To go back to the venv's CPU
+    which is why it lives here: every module imports foothold_config first. To go back to the venv's CPU
     build set retrieval.rerank.device: cpu, or delete the folder."""
     import sys
     dev = str((((CFG.get("retrieval") or {}).get("rerank") or {}).get("device", "auto"))).lower()
@@ -56,4 +56,4 @@ _gpu_runtime()
 for _k in ("index_dir", "repos_dir", "webdocs_dir", "web_cache_dir", "logs_dir"):
     path(_k).mkdir(parents=True, exist_ok=True)
 
-TABLE_NAME = "kb"
+TABLE_NAME = "foothold"

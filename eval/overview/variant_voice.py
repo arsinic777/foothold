@@ -3,7 +3,7 @@ tested: 56 answers each, answers that talk about "the sources" 32 -> 16, no grou
 Prompt variant for the wording test of 2026-11-23: ONE worked example instead of a list of forbidden
 phrases (small models imitate an example better than they obey a rule, and quoting the forbidden phrases
 puts them in front of the model), and no "sources" wording in the text the model is told to print.
-Used by gen_bench.py when KB_VARIANT=variant_voice is set; apply(generate) patches the loaded module only."""
+Used by gen_bench.py when FOOTHOLD_VARIANT=variant_voice is set; apply(generate) patches the loaded module only."""
 
 OLD_VOICE_START = 'Voice: short, plain sentences of your own, present tense, second person ("you").'
 OLD_VOICE_END = 'No closing summary and no closing question.'

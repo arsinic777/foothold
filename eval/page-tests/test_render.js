@@ -5,7 +5,7 @@ const names = [];
 for (let n = 1; n <= 12; n++) { const k = String(n).padStart(2, '0'); names.push('old_q' + k, 'new_q' + k); }
 names.push('old_shape', 'new_shape');
 names.push('old_list10', 'new_list10');   // review finding: fences under list items 9-11 with a constant 3-space indent (fix/add_streams.py)
-if (process.env.KB_STREAMS) { names.length = 0; names.push(...process.env.KB_STREAMS.split(',').filter(Boolean)); }   // e.g. fresh answers from make_fresh_streams.py
+if (process.env.FOOTHOLD_STREAMS) { names.length = 0; names.push(...process.env.FOOTHOLD_STREAMS.split(',').filter(Boolean)); }   // e.g. fresh answers from make_fresh_streams.py
 const VIEWS = [{ w: 1366, h: 768, dark: false }, { w: 390, h: 844, dark: true }];
 let fails = 0; const rows = [];
 const bad = (run, msg) => { fails++; console.log('  FAIL [' + run + '] ' + msg); };

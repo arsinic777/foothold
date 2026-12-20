@@ -133,7 +133,7 @@ const st = page => page.evaluate(() => ({
   r = await crBanner(); ok('unverified banner contrast (light) >= 4.5:1', cr(r[0], r[1]) >= 4.5, cr(r[0], r[1]).toFixed(2));
   await T.shot(x.page, '09_unverified_light');
   await x.page.click('#themetgl'); r = await crBanner(); ok('unverified banner contrast (dark) >= 4.5:1', cr(r[0], r[1]) >= 4.5, cr(r[0], r[1]).toFixed(2));
-  ok('theme toggle switches and is remembered', await x.page.evaluate(() => document.documentElement.getAttribute('data-theme') === 'dark' && localStorage.getItem('kb-theme') === 'dark'));
+  ok('theme toggle switches and is remembered', await x.page.evaluate(() => document.documentElement.getAttribute('data-theme') === 'dark' && localStorage.getItem('foothold-theme') === 'dark'));
   await T.shot(x.page, '09_unverified_dark');
   await x.page.click('.gpill.bad'); r = await x.page.evaluate(() => { const b2 = document.querySelector('#ovbody .cblock.unv').getBoundingClientRect(); return { exp: !document.querySelector('#ovwrap').classList.contains('clamp'), vis: b2.top >= 0 && b2.bottom <= innerHeight }; });
   ok('"N unverified" pill expands and jumps to the first marked box', r.exp && r.vis, r);

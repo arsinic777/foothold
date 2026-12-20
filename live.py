@@ -20,10 +20,10 @@ from urllib.parse import urlparse
 import httpx
 import trafilatura
 
-from kbconfig import CFG, path as _kbpath
+from foothold_config import CFG, path as _kbpath
 
 L = CFG["live"]
-UA = "Mozilla/5.0 (compatible; kb-local/1.0)"
+UA = "Mozilla/5.0 (compatible; foothold/1.0)"
 
 _TRUSTED = [d.lower() for d in L.get("allow_domains", [])]
 _HIGH = [d.lower() for d in L.get("high_signal_domains", [])]

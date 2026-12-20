@@ -15,7 +15,7 @@ import time
 import lancedb
 import yaml
 
-from kbconfig import CFG, path, TABLE_NAME
+from foothold_config import CFG, path, TABLE_NAME
 import chunker
 import embed
 import urlmap

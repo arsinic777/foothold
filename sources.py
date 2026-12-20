@@ -4,7 +4,7 @@ Live-only sources (CVE, Sploitus, IppSec) are never ingested; they go through th
 import os as _os
 from dataclasses import dataclass, field
 
-from kbconfig import abspath, path
+from foothold_config import abspath, path
 
 
 
@@ -175,13 +175,13 @@ SOURCES += [
 # ---- Optional: your own markdown notes (e.g. an Obsidian vault) ----
 # kind=notes keeps these OUT of the reference answer pool; they are retrieved by a dedicated pass
 # (retrieve.note_hits) and shown as "📓 From your notes". app.py re-indexes them when a note changes.
-# Off unless KB_NOTES_DIR is set in .env. Conventions (both optional):
+# Off unless FOOTHOLD_NOTES_DIR is set in .env. Conventions (both optional):
 #   <notes>/Box Notes/<box name>/...   lets "how did I root <box>" answer from that box's notes
-#   KB_COURSE_DIRS=Folder A,Folder B   top-level folders of course/study notes, retrieved in their own slots
+#   FOOTHOLD_COURSE_DIRS=Folder A,Folder B   top-level folders of course/study notes, retrieved in their own slots
 NOTES_SOURCE = "My Notes"
-_NOTES_DIR = _os.environ.get("KB_NOTES_DIR", "").strip()
-_COURSE_DIRS = [d.strip() for d in _os.environ.get("KB_COURSE_DIRS", "").split(",") if d.strip()]
-_NOTES_TOP = [d.strip() for d in _os.environ.get("KB_NOTES_FOLDERS", "").split(",") if d.strip()]
+_NOTES_DIR = _os.environ.get("FOOTHOLD_NOTES_DIR", "").strip()
+_COURSE_DIRS = [d.strip() for d in _os.environ.get("FOOTHOLD_COURSE_DIRS", "").split(",") if d.strip()]
+_NOTES_TOP = [d.strip() for d in _os.environ.get("FOOTHOLD_NOTES_FOLDERS", "").split(",") if d.strip()]
 if _NOTES_DIR:
     _NOTES_DIR = _os.path.expanduser(_NOTES_DIR)
     _nx = {"record_kind": "notes", "vault": _os.path.basename(_NOTES_DIR.rstrip("/")),

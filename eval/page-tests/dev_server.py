@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dev server for the new kb page (python3 stdlib only).
+"""Dev server for the new Foothold page (python3 stdlib only).
 
   python3 dev_server.py            -> http://127.0.0.1:8099/
 
@@ -23,9 +23,9 @@ import http.server, json, os, socketserver, sys, threading, time, urllib.parse, 
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STREAMS = os.path.join(HERE, "streams")
-UPSTREAM = os.environ.get("KB_UPSTREAM", "http://127.0.0.1:8080")
-PORT = int(os.environ.get("KB_DEV_PORT", "8099"))
-MAX_REAL = int(os.environ.get("KB_MAX_REAL", "6"))          # hard cap on real /api/ai calls (they cost money)
+UPSTREAM = os.environ.get("FOOTHOLD_UPSTREAM", "http://127.0.0.1:8080")
+PORT = int(os.environ.get("FOOTHOLD_DEV_PORT", "8099"))
+MAX_REAL = int(os.environ.get("FOOTHOLD_MAX_REAL", "6"))          # hard cap on real /api/ai calls (they cost money)
 COUNT_FILE = os.path.join(HERE, "real_calls.json")
 LOG, LOCK = [], threading.Lock()
 
@@ -194,6 +194,6 @@ class Srv(socketserver.ThreadingMixIn, http.server.HTTPServer):
 
 
 if __name__ == "__main__":
-    print("kb dev server: http://127.0.0.1:%d/   (mock streams: %s)" % (PORT, STREAMS))
+    print("Foothold dev server: http://127.0.0.1:%d/   (mock streams: %s)" % (PORT, STREAMS))
     print("real /api/ai calls used so far: %d of %d" % (real_count(), MAX_REAL))
     Srv(("127.0.0.1", PORT), H).serve_forever()

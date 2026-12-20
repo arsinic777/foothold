@@ -2,7 +2,7 @@
 
 Used on 2026-11-22 to reshape the AI Overview into the Google-style layout. No server needed.
 
-    cd ~/kb
+    cd foothold
     PYTHONPATH=. ./venv/bin/python eval/overview/gen_bench.py /tmp/out all     # 22 questions, ~22 Haiku calls
     python3 eval/overview/lint.py /tmp/out                                     # structural checks, no model calls
     python3 eval/overview/dups.py /tmp/out                                     # commands repeated within an answer
@@ -30,10 +30,10 @@ Used on 2026-11-22 to reshape the AI Overview into the Google-style layout. No s
 
 ## Page tests (eval/page-tests, node + playwright-core, no model calls)
 
-    cd eval/page-tests && python3 dev_server.py &        # serves ./index.html (a symlink to static/index.html) on :8099, needs the kb server on :8080
+    cd eval/page-tests && python3 dev_server.py &        # serves ./index.html (a symlink to static/index.html) on :8099, needs the Foothold server on :8080
     node test_unit.js; node test_render.js; node test_behaviour.js; node test_1123.js; node smoke.js
     # the whole render test over FRESH answers (any gen_bench / situation_repeat folder):
-    KB_STREAMS=$(python3 make_fresh_streams.py /tmp/out) node test_render.js; python3 make_fresh_streams.py --clean
+    FOOTHOLD_STREAMS=$(python3 make_fresh_streams.py /tmp/out) node test_render.js; python3 make_fresh_streams.py --clean
 
 ## Added 2026-11-23 (repeats + wording)
 
@@ -44,7 +44,7 @@ Used on 2026-11-22 to reshape the AI Overview into the Google-style layout. No s
     node export_visible.js /tmp/out /tmp/visible                         # each answer as displayed, as plain text (for judging)
 
 - `variant_voice.py` is the record of the prompt variant that was adopted (worked example instead of forbidden
-  phrases); `KB_VARIANT=<module>` in gen_bench.py tests a new variant without touching generate.py.
+  phrases); `FOOTHOLD_VARIANT=<module>` in gen_bench.py tests a new variant without touching generate.py.
 - Compare batches, not single answers: the same prompt gave 22-33 "the sources" sentences per 28 answers from run to run.
 
 ## Added 2026-11-23 (late): notes gate, My target, web sizing
@@ -52,6 +52,6 @@ Used on 2026-11-22 to reshape the AI Overview into the Google-style layout. No s
     PYTHONPATH=. ./venv/bin/python eval/test_notes_gate.py                # phrase pass of the notes gate + checklist ranking (real index, no model)
     cd eval/page-tests && node test_target.js                            # "My target" panel: fill rules, privacy of the request, copy, phone width
     node count_target.js /tmp/out                                        # how many boxes of a folder of answers get the saved values
-    KB_TARGET='{"ip":"10.10.10.5","user":"svc_sql","password":true}' ./venv/bin/python eval/overview/gen_bench.py /tmp/out all   # answers written for a target
+    FOOTHOLD_TARGET='{"ip":"10.10.10.5","user":"svc_sql","password":true}' ./venv/bin/python eval/overview/gen_bench.py /tmp/out all   # answers written for a target
     PYTHONPATH=. ./venv/bin/python eval/overview/web_size_ab.py eval/overview/runs/x 12 && PYTHONPATH=. ./venv/bin/python eval/overview/web_size_ab.py eval/overview/runs/x judge   # sized vs fixed web pass, blind
     cd eval/page-tests && node test_history.js                           # History panel: saved answers reopen without a model call, 24-hour expiry, clear

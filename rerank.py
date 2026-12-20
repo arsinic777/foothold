@@ -6,7 +6,7 @@ singleton with the same memory-safe posture as embed.py (single-process ONNX, no
 Used ONLY in retrieve._fuse (hybrid + tool_hits); the /k keyword path stays BM25-only. Models are
 downloaded once to .fastembed_cache then run offline. Degrades gracefully to RRF order on failure."""
 import os
-from kbconfig import CFG, ROOT
+from foothold_config import CFG, ROOT
 
 os.environ.setdefault("FASTEMBED_CACHE_PATH", str(ROOT / ".fastembed_cache"))
 

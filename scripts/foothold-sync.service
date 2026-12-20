@@ -1,0 +1,11 @@
+[Unit]
+Description=Foothold corpus sync (git pull + reindex)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# edit the path if foothold lives elsewhere
+ExecStart=%h/foothold/scripts/sync.sh
+Nice=10
+IOSchedulingClass=idle

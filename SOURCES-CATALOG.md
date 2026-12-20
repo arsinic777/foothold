@@ -1,4 +1,4 @@
-# kb — Full Sources Catalog (verified Nov 2026)
+# Foothold — Full Sources Catalog (verified Nov 2026)
 
 INGEST = local index (clone/scrape/offline). LIVE = dynamic app/API → live tier (SearXNG) + bookmarks.
 Tiers = ingest order (quality/signal per token). Status tags are the durable signal; real dates

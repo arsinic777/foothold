@@ -6,7 +6,7 @@ the same cache gen_bench.py uses); nothing here states a question of its own.
     PYTHONPATH=. ./venv/bin/python eval/overview/web_size_ab.py <outdir> [max_questions]
     PYTHONPATH=. ./venv/bin/python eval/overview/web_size_ab.py <outdir> judge
 
-Step 1 writes <id>.adaptive.md / <id>.fixed.md + meta.json. Step 2 ("judge") asks the kb's own model
+Step 1 writes <id>.adaptive.md / <id>.fixed.md + meta.json. Step 2 ("judge") asks Foothold's own model
 (Haiku) to compare each pair blind, twice with the order swapped, and prints the tally."""
 import json, os, pickle, random, re, sys, time
 from urllib.parse import urlparse
@@ -14,7 +14,7 @@ sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[2]
 S = os.path.dirname(os.path.abspath(__file__))
 out = sys.argv[1]; os.makedirs(out, exist_ok=True)
 import generate
-from kbconfig import CFG
+from foothold_config import CFG
 
 META = os.path.join(out, "meta.json")
 

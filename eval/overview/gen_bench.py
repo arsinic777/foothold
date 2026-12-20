@@ -22,11 +22,11 @@ if need:
         print("retrieved", x["id"], cache[x["id"]]["secs"], "s", flush=True)
     pickle.dump(cache, open(cache_p, "wb"))
 import generate
-from kbconfig import CFG
+from foothold_config import CFG
 if effort: CFG["generation"]["effort"] = effort
-if os.environ.get("KB_VARIANT"):          # a prompt variant under test: eval/overview/<name>.py with apply(generate)
-    sys.path.insert(0, S); __import__(os.environ["KB_VARIANT"]).apply(generate); print("variant:", os.environ["KB_VARIANT"], flush=True)
-TARGET = json.loads(os.environ["KB_TARGET"]) if os.environ.get("KB_TARGET") else None      # "My target" details, e.g. '{"ip":"10.10.10.5","password":true}'
+if os.environ.get("FOOTHOLD_VARIANT"):          # a prompt variant under test: eval/overview/<name>.py with apply(generate)
+    sys.path.insert(0, S); __import__(os.environ["FOOTHOLD_VARIANT"]).apply(generate); print("variant:", os.environ["FOOTHOLD_VARIANT"], flush=True)
+TARGET = json.loads(os.environ["FOOTHOLD_TARGET"]) if os.environ.get("FOOTHOLD_TARGET") else None      # "My target" details, e.g. '{"ip":"10.10.10.5","password":true}'
 def run(x):
     c = cache[x["id"]]; t0 = time.time(); first = None; parts = []; cites = 0; meta = {}; think_at = None
     box = any(h.get("box_named") for h in c["nhits"])      # same switch app.py uses: situation layout unless the question is about one of the reader's boxes

@@ -80,7 +80,7 @@ const TGT = { ip: '10.10.10.5', me: '10.10.14.7', domain: 'corp.local', user: 's
   ok('the panel opens from the toggle row', await page.isVisible('#tgt') && await page.getAttribute('#tgtbtn', 'aria-expanded') === 'true');
   for (const [f, v] of [['ip', 'backup-host'], ['me', TGT.me], ['user', TGT.user], ['password', TGT.password]]) await page.fill(`#tgt input[data-tf="${f}"]`, v);
   await page.click('#tgtdone');
-  ok('saved in this browser; the button shows the target', JSON.parse(await page.evaluate(() => localStorage.getItem('kb-target'))).ip === 'backup-host' && (await page.textContent('#tgtlab')) === 'backup-host' && !(await page.isVisible('#tgt')));
+  ok('saved in this browser; the button shows the target', JSON.parse(await page.evaluate(() => localStorage.getItem('foothold-target'))).ip === 'backup-host' && (await page.textContent('#tgtlab')) === 'backup-host' && !(await page.isVisible('#tgt')));
   await T.resetLog(); page._reqs.length = 0;
   await T.ask(page, 'how do i pack a folder'); await T.done(page);
   const req = page._reqs.find(u => u.includes('/api/ai')) || '';
@@ -107,7 +107,7 @@ const TGT = { ip: '10.10.10.5', me: '10.10.14.7', domain: 'corp.local', user: 's
   await page.click('#tgtbtn'); await page.fill('#tgt input[data-tf="user"]', 'administrator');
   ok('editing a value updates the answer on screen without a new request', (await page.$eval('#ovbody pre', p => p.textContent)) === 'ssh administrator@10.10.10.99' && (await T.log()).length === 1, await T.log());
   await page.click('#tgtclear');
-  ok('Clear all: boxes go back to the source text, storage is emptied', (await page.$eval('#ovbody pre', p => p.textContent)) === 'ssh <user>@<target>' && (await page.evaluate(() => localStorage.getItem('kb-target'))) === null && (await page.$$eval('#ovbody .cb-tv', x => x.length)) === 0);
+  ok('Clear all: boxes go back to the source text, storage is emptied', (await page.$eval('#ovbody pre', p => p.textContent)) === 'ssh <user>@<target>' && (await page.evaluate(() => localStorage.getItem('foothold-target'))) === null && (await page.$$eval('#ovbody .cb-tv', x => x.length)) === 0);
   // phone width: the toggle row with the extra button still fits
   const { page: ph } = await T.ctx(b, { mock: 'new_shape', w: 390, h: 800 });
   await ph.goto(T.BASE + '/'); await T.ask(ph, 'how do i pack a folder'); await T.done(ph);

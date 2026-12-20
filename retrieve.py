@@ -5,7 +5,7 @@ Per-query pull is top_k (~8), same as Google's AI Overview."""
 import re
 import lancedb
 
-from kbconfig import CFG, path, TABLE_NAME
+from foothold_config import CFG, path, TABLE_NAME
 import embed
 import rerank
 
@@ -654,7 +654,7 @@ def note_hits(q, k=None, deep=False):
     """The user's vault notes (kind='notes') for the "📓 From your notes" section, in TWO separately
     gated groups so one never crowds out the other:
       own    - their box notes / command sheets            (note_kind='own',    notes_k slots)
-      course - course/study notes, the KB_COURSE_DIRS folders (note_kind='course', course_k slots)
+      course - course/study notes, the FOOTHOLD_COURSE_DIRS folders (note_kind='course', course_k slots)
     Each group is kept only when its nearest chunk is semantically close (vector distance <=
     notes_relevance_max) or, failing that, when notes contain a term of the question word for word
     (_phrase_hits). A question ABOUT one of the user's boxes (see _named_box) pulls that box's

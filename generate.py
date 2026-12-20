@@ -4,7 +4,7 @@ so the model cites the REAL upstream URL and cannot fabricate a link. Streams to
 import os
 import re
 
-from kbconfig import CFG
+from foothold_config import CFG
 import validate
 from polish import StreamPolisher
 
@@ -185,7 +185,7 @@ def build_blocks(hits, include_private=False, tag=None):
         title = (h.get("heading_path") or h.get("title") or h.get("source") or "source")[:250]
         if tag:
             title = f"[{tag}] {title}"
-        src = h.get("url") or h.get("local_path") or "kb://chunk"
+        src = h.get("url") or h.get("local_path") or "foothold://chunk"
         blocks.append({
             "type": "search_result",
             "source": src,

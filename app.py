@@ -1,4 +1,4 @@
-"""kb server. Two modes over ONE index, plus a live web tier.
+"""Foothold server. Two modes over ONE index, plus a live web tier.
   GET /                -> the search UI
   GET /api/status      -> index + key status
   GET /api/k?q=        -> keyword (BM25) hits as JSON. Offline. No AI, no network.
@@ -15,11 +15,11 @@ from fastapi.staticfiles import StaticFiles
 from sse_starlette.sse import EventSourceResponse
 from starlette.concurrency import run_in_threadpool
 
-from kbconfig import CFG, ROOT, path, TABLE_NAME
+from foothold_config import CFG, ROOT, path, TABLE_NAME
 import retrieve
 import generate
 
-app = FastAPI(title="kb")
+app = FastAPI(title="Foothold")
 STATIC = ROOT / "static"
 app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")
 

@@ -1,7 +1,7 @@
 """Local, in-process embeddings via fastembed (ONNX on CPU). No Ollama, no network at query time
 (models are downloaded once on first use, then cached under .fastembed_cache/)."""
 import os
-from kbconfig import CFG, ROOT
+from foothold_config import CFG, ROOT
 
 os.environ.setdefault("FASTEMBED_CACHE_PATH", str(ROOT / ".fastembed_cache"))
 

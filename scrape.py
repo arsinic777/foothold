@@ -19,7 +19,7 @@ from markdownify import markdownify
 import chunker
 import indexdb
 
-UA = "Mozilla/5.0 (compatible; kb-local-indexer/1.0)"
+UA = "Mozilla/5.0 (compatible; foothold-indexer/1.0)"
 TODAY = datetime.date.today().isoformat()
 
 

@@ -1,5 +1,5 @@
 [Unit]
-Description=Run kb corpus sync nightly
+Description=Run Foothold corpus sync nightly
 
 [Timer]
 OnCalendar=*-*-* 04:30:00
