@@ -15,7 +15,4 @@ backups/
 searxng/config/settings.yml
 searxng/data/
 data/
-eval/page-tests/streams/
-eval/page-tests/shots/
-eval/overview/runs/
 *.pkl
