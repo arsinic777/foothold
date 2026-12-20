@@ -1,6 +1,6 @@
 # Foothold
 
-**A local pentest search engine with cited AI answers.** One search box over a large corpus of
+A local pentest search engine with cited AI answers. One search box over a large corpus of
 offensive-security reference material (HackTricks, GTFOBins, PayloadsAllTheThings, The Hacker Recipes,
 LOLBAS, tool docs and wikis, and more). You get back an "AI overview" with every claim cited to
 the real upstream page, plus a fully offline keyword mode and a live web search tier.
@@ -11,24 +11,24 @@ Built for OSCP / HTB-style study: stop hunting through ten tabs for the right co
 
 ## What it does
 
-- **Corpus**: hybrid retrieval (local vectors + BM25, fused with RRF, then a local cross-encoder rerank).
+- Corpus: hybrid retrieval (local vectors + BM25, fused with RRF, then a local cross-encoder rerank).
   Claude writes a grounded answer whose citations link to the source page. It can't invent a link,
   because citations come from Anthropic `search_result` blocks.
-- **Tools**: answers centred on how to run a tool, drawn from tool READMEs, wikis and man-style docs.
-- **Web**: live search (Brave or Tavily API, or a local SearXNG) over trusted security sites, then
+- Tools: answers centred on how to run a tool, drawn from tool READMEs, wikis and man-style docs.
+- Web: live search (Brave or Tavily API, or a local SearXNG) over trusted security sites, then
   the same cited-answer writer. Use it for CVEs, exploits and recent writeups.
-- **Keyword**: BM25 only. **No AI and no network, so it's exam-safe.**
-- **My target**: save the target IP, your tun0 IP, domain and credentials in the browser. Command
+- Keyword: BM25 only. No AI and no network, so it's exam-safe.
+- My target: save the target IP, your tun0 IP, domain and credentials in the browser. Command
   placeholders like `<target>` and `<LHOST>` get filled in for you.
-- **Your notes** (optional): point it at your own markdown folder (e.g. an Obsidian vault) and
+- Your notes (optional): point it at your own markdown folder (e.g. an Obsidian vault) and
   relevant notes show up under "📓 From your notes". Edits are picked up within about two minutes.
 
-Embeddings and reranking run **locally** (fastembed / ONNX, on the CPU by default). The Anthropic key is used
+Embeddings and reranking run locally (fastembed / ONNX, on the CPU by default). The Anthropic key is used
 only to write the answers.
 
 ## Quick start (Linux / macOS)
 
-You need **Python 3.12+**, **git**, about **8 GB** of free disk and **8 GB of RAM**, and an
+You need Python 3.12+, git, about 8 GB of free disk and 8 GB of RAM, and an
 [Anthropic API key](https://console.anthropic.com/) for AI answers.
 
 ```bash
@@ -45,7 +45,7 @@ That's it. Stop it with `Ctrl+C`. Keys live in `.env` (never committed); edit it
 
 ### Live web search (optional)
 
-`./setup.sh` asks for a Brave key. Or put **one** of these in `.env` and restart:
+`./setup.sh` asks for a Brave key. Or put one of these in `.env` and restart:
 
 ```bash
 BRAVE_API_KEY=...     # https://brave.com/search/api/  (free tier works)
@@ -69,7 +69,7 @@ If your notes contain `Box Notes/<box name>/...`, asking "how did I root <box>" 
 
 | Mode | What is sent |
 |---|---|
-| Keyword | **Nothing.** BM25 over your local index. |
+| Keyword | Nothing. BM25 over your local index. |
 | Corpus / Tools | Your question + the ~8 retrieved chunks → Anthropic. |
 | Web | Your question → the search API / SearXNG; fetched page text + question → Anthropic. |
 
@@ -120,7 +120,7 @@ Documentation website: add an entry in `scrape.py`, then `./venv/bin/python scra
 
 ## Notes
 
-- Default model: Claude Haiku. The **Escalate → Sonnet** button re-runs a hard question on Sonnet.
+- Default model: Claude Haiku. The Escalate → Sonnet button re-runs a hard question on Sonnet.
 - A GPU is optional. If you place an onnxruntime-gpu runtime in `gpu-runtime/`, the reranker uses it.
 - Foothold indexes public documentation that you download yourself; each source keeps its own license.
   Use it only against systems you're authorized to test.
