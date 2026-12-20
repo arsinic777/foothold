@@ -7,7 +7,7 @@ the real upstream page, plus a fully offline keyword mode and a live web search 
 
 Built for OSCP / HTB-style study: stop hunting through ten tabs for the right command.
 
-![Foothold answering a SUID privesc question](screenshots/kb-ui-light.png)
+![Foothold answering a SUID privesc question](screenshots/foothold-suid.png)
 
 ## What it does
 
@@ -25,6 +25,24 @@ Built for OSCP / HTB-style study: stop hunting through ten tabs for the right co
 
 Embeddings and reranking run locally (fastembed / ONNX, on the CPU by default). The Anthropic key is used
 only to write the answers.
+
+## Screenshots
+
+Corpus + Tools, dark theme: "how do I kerberoast with impacket"
+
+![Kerberoasting answer with Impacket commands, dark theme](screenshots/foothold-kerberoast-dark.png)
+
+My target: saved target values filled into the commands
+
+![SMB share listing with the target IP filled in](screenshots/foothold-target.png)
+
+Web: a recent CVE, cited to NVD and write-ups
+
+![CVE-2024-6387 answer from the live web tier](screenshots/foothold-web.png)
+
+Keyword: offline, no AI, no network
+
+![Keyword search results for kerberoasting](screenshots/foothold-keyword.png)
 
 ## Quick start (Linux / macOS)
 
@@ -58,9 +76,9 @@ No key? With Docker installed, `scripts/searxng-up.sh` runs a local SearXNG and 
 
 ```bash
 # in .env
-KB_NOTES_DIR=~/path/to/your/notes
-KB_NOTES_FOLDERS=Box Notes,Cheatsheets   # optional: only these top-level folders
-KB_COURSE_DIRS=Course Notes              # optional: folders of course/study notes
+FOOTHOLD_NOTES_DIR=~/path/to/your/notes
+FOOTHOLD_NOTES_FOLDERS=Box Notes,Cheatsheets   # optional: only these top-level folders
+FOOTHOLD_COURSE_DIRS=Course Notes              # optional: folders of course/study notes
 ```
 
 If your notes contain `Box Notes/<box name>/...`, asking "how did I root <box>" answers from that box's notes.
@@ -86,8 +104,8 @@ Nightly, with systemd (adjust the path in the `.service` file first):
 
 ```bash
 mkdir -p ~/.config/systemd/user
-cp scripts/kb-sync.{service,timer} ~/.config/systemd/user/
-systemctl --user daemon-reload && systemctl --user enable --now kb-sync.timer
+cp scripts/foothold-sync.{service,timer} ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now foothold-sync.timer
 ```
 
 ## Adding a source
