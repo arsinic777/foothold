@@ -2,7 +2,7 @@
 # Refresh the WHOLE corpus: git-pull every clone, full reindex, re-scrape every web/tool doc site.
 #   scripts/sync.sh              # full refresh (pull + reindex + re-scrape)   about an hour
 #   scripts/sync.sh --no-scrape  # skip the web scrapes (git/clone sources only)
-# For a quick single-source refresh instead, see the per-source commands in README "Updating".
+# For a quick single-source refresh instead, see "Adding a source" in the README.
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PY="$ROOT/venv/bin/python"
