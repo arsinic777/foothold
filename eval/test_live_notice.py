@@ -1,13 +1,13 @@
 """Web-tier notice + cache checks with every network call stubbed (no search, no fetch, no model).
     PYTHONPATH=. ./venv/bin/python eval/test_live_notice.py
-Covers the 2026-11-23 review findings: the notice is decided before the page budget cuts the list, each
+Checks that the notice is decided before the page budget cuts the list, each
 short-pass reason gets its own wording, SearXNG is blamed only when every call failed, partly blocked
 results expire early, and two processes sharing the cache file do not overwrite each other."""
 import json, os, sys, tempfile, time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import live
 
-tmp = tempfile.mkdtemp(prefix="kbcache-")
+tmp = tempfile.mkdtemp(prefix="foothold-cache-")
 live._CACHE_DIR = tmp; live._SEARX_CACHE.clear(); live._DIRECT_CACHE.clear()
 live._time.sleep = lambda s: None
 live._web_query = lambda q: q

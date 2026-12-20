@@ -54,11 +54,14 @@ def main():
     args = ap.parse_args()
     cases = yaml.safe_load(open(os.path.join(HERE, "eval_queries.yaml")))
     modes = ["keyword", "hybrid"] if args.mode == "both" else [args.mode]
+    broken = False
     for m in modes:
         try:
             run(m, cases)
         except Exception as e:
             print(f"  {m} failed: {type(e).__name__}: {e}")
+            broken = True
+    sys.exit(1 if broken else 0)
 
 
 if __name__ == "__main__":
