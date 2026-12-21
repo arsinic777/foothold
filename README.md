@@ -48,7 +48,7 @@ There are four modes, picked with the buttons under the search box.
 - Web searches the live internet, limited to trusted security sites. Use it for CVEs, new exploits
   and recent writeups.
 - Keyword is a plain text search over the sources. It sends nothing over the network and uses no
-  AI, so it's fine to use where AI tools aren't allowed.
+  AI.
 
 The My target panel saves the target IP, your own IP, the domain and any credentials in your
 browser. Commands in the answer get those values filled in, so `<target>` becomes `10.10.10.5`.

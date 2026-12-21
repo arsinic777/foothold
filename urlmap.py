@@ -10,8 +10,7 @@ def _anchor(url, anchor):
 
 def hacktricks(local_path, src_root, anchor=None, **_):
     """src/<path>/README.md -> https://book.hacktricks.wiki/en/<path>/index.html
-       src/<path>/foo.md    -> https://book.hacktricks.wiki/en/<path>/foo.html
-    (bots get 302'd to a Tollbit gate, but this is the canonical URL a logged-in human lands on)."""
+       src/<path>/foo.md    -> https://book.hacktricks.wiki/en/<path>/foo.html"""
     rel = os.path.relpath(local_path, src_root).replace(os.sep, "/")
     if rel.lower().endswith(".md"):
         rel = rel[:-3]
@@ -79,8 +78,7 @@ def kali_tools(local_path, src_root, anchor=None, **_):
 
 
 def lolbas(name, category=None, anchor=None, **_):
-    """yml/<Category>/<Name>.yml -> https://lolbas-project.github.io/lolbas/<Category>/<Name>/
-    (scheme pending live verification before LOLBAS is enabled for ingest)."""
+    """yml/<Category>/<Name>.yml -> https://lolbas-project.github.io/lolbas/<Category>/<Name>/"""
     cat = category or "OSBinaries"
     return _anchor(f"https://lolbas-project.github.io/lolbas/{cat}/{name}/", anchor)
 

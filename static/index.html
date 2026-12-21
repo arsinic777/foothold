@@ -1198,8 +1198,8 @@ function chipHTML(ids,S,head){
 
 /* ---------- citation placement ----------
    Citations are kept OUT of the answer text (so they can never end up inside a command): each one remembers the
-   character offset at which it arrived. Old servers send a citation BEFORE the text it supports, new servers right
-   AFTER it. Either way the chip is attached to the END of the supported block (paragraph / bullet / table row /
+   character offset at which it arrived. A citation can arrive before the text it supports or right
+   after it. Either way the chip is attached to the END of the supported block (paragraph / bullet / table row /
    warning; a command box shows it in its header strip, never inside the code). */
 function isNewContract(S){
   if(S.sawStatus||S.valNew)return true;
@@ -1222,7 +1222,7 @@ function placeCites(S,src,slots,done){
     if(before&&after)s=slots[L]||(isNew?back(L-1):fwd(L+1));
     else if(isNew)s=before?(slots[L]||back(L-1)):back(L-1);
     else s=after?(slots[L]||fwd(L+1)):fwd(L+1);
-    if(!s){ if(!done&&!isNew)return; s=isNew?fwd(L):back(L); }     // old contract mid-stream: wait for the supported text
+    if(!s){ if(!done&&!isNew)return; s=isNew?fwd(L):back(L); }     // citation came first: wait for the supported text
     if(!s)return;
     const k=resolveCard(c,S.hits),id=k>=0?String(k):"c"+ci;
     if(k<0&&s.cites.some(x=>x[0]==="c"&&(S.cites[+x.slice(1)]||{}).source===c.source))return;
@@ -1231,7 +1231,7 @@ function placeCites(S,src,slots,done){
 }
 
 /* ---------- document builder ---------- */
-/* A lead that came back as one long bold run ("**To do X, use **ffuf** ... .**", seen in 19 of 28 fresh answers) is
+/* A lead that came back as one long bold run ("**To do X, use **ffuf** ... .**") is
    shown plain: only the outer ** pair goes, the bold term inside stays, no word is touched. Without this the nested
    form rendered with literal ** on screen. A short bold term at the start ("**Kerberoasting** is ...") is left alone. */
 function unwrapLead(t){
@@ -1353,7 +1353,7 @@ function dropDupExample(nodes,st,done){
   for(let i=0;i<st.slots.length;i++)if(st.slots[i]===ex||st.slots[i]===lab)st.slots[i]=keep;
   nodes.splice(ei,2);
 }
-/* ---------- repeats (the model's most common fault: 20 of 28 audited answers printed a command twice) ----------
+/* ---------- repeated commands ----------
    (1) A command written out inside a sentence AND boxed right under it: the sentence keeps its place and points at the
        box ("the command below") instead of printing the command a second time. Only when exactly one inline span of
        that sentence is a whole line of the box(es) directly under it, and it is a real command (two words or more).
@@ -1427,7 +1427,7 @@ function buildDoc(src,S,done){
   /* mid-stream the last line can be the first one or two characters of a fence marker: not content yet. Leaving it
      in showed a stray ` paragraph for a frame before every command box (and un-hid a repeated Example). */
   if(!done&&end>0&&/^\s*(?:`{1,2}|~{1,2})\s*$/.test(lines[end-1])){end--;while(end>0&&lines[end-1].trim()==="")end--;}
-  let cutTail=false;   // the answer ends on a dangling label or a lone table pipe: it stopped mid-way (old servers send no truncated flag)
+  let cutTail=false;   // the answer ends on a dangling label or a lone table pipe: it stopped mid-way
   if(end>0){
     const last=lines[end-1];
     cutTail=!!done&&((RE_LABEL.test(last)&&!RE_FILL.test(last))||/^\s*\|\s*$/.test(last));
@@ -1528,7 +1528,7 @@ function renderSources(S){
   if(sig===S.srcSig)return;S.srcSig=sig;
   if(!S.hits.length){rail.className="";rail.innerHTML="";res.className="";res.innerHTML='<div class="empty">No matching sources in your corpus.</div>';return;}
   /* cited sources first (in first-cited order) once citations arrive; before that the server's order, which puts
-     the student's own notes first. */
+     the reader's own notes first. */
   const order=cited.slice();S.hits.forEach((h,k)=>{if(!cs.has(k))order.push(k);});
   /* One list per layout (CSS decides): wide = "Show all" grows the rail itself and the card grid stays hidden;
      narrow = the strip keeps six cards and "Show all" (in the strip's header row) opens the card grid below it. */
@@ -1702,7 +1702,7 @@ function draw(S){
     if(i<prev.length&&prev[i]===doc.blocks[i]&&kids[i])continue;
     const tpl=document.createElement("template");tpl.innerHTML=doc.blocks[i];
     const el=tpl.content.firstElementChild;
-    /* commands are sacred: set the code text straight from the source string, bypassing the HTML parser */
+    /* set the code text straight from the source string, bypassing the HTML parser */
     el.querySelectorAll("code[data-ci]").forEach(c=>{const v=doc.codes[+c.dataset.ci];if(typeof v==="string"&&c.textContent!==v)c.textContent=v;});
     if(kids[i])body.replaceChild(el,kids[i]);else body.appendChild(el);
   }
@@ -1713,7 +1713,7 @@ function draw(S){
   updHead(S);applyClamp(S);renderSources(S);      // header first: the slot is measured under the one-line header
 }
 
-/* Collapsed answer = one fixed slot, as in Google's box: T px of answer (never less than the lead paragraph and
+/* Collapsed answer = one fixed slot: T px of answer (never less than the lead paragraph and
    the first command box), then a PEEK px fade, then the Show more pill. T follows the viewport so the whole pill is
    on the first screen. The loading skeleton and the answer while it streams occupy the same slot (--resv), so the
    card keeps one height from the first frame to the end and nothing that was readable is taken away again. */
@@ -1990,7 +1990,7 @@ function finish(S,d){
   S.done=true;S.tDone=Date.now();S.usage=normUsage(d&&d.usage);
   S.truncated=!!(d&&(d.truncated===true||d.stop_reason==="max_tokens"));
   S.sitMissing=!!(d&&d.situation_missing===true);
-  /* servers that send no truncated flag: an answer that ends inside an open code fence, on a dangling label or on a
+  /* no truncated flag from the server: an answer that ends inside an open code fence, on a dangling label or on a
      lone table pipe was cut off all the same */
   if(!S.truncated&&S.acc.trim()){let cut=false;try{cut=buildDoc(S.acc,S,true).cut;}catch(_){} if(cut){S.truncated=true;S.cutWhy="shape";}}
   /* Auto-escalate: a Fast answer with ungrounded commands re-runs in Deep (max accuracy). The Fast answer stays

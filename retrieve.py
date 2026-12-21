@@ -1,7 +1,7 @@
 """Retrieval over the single LanceDB table.
-  /k  -> keyword(): BM25 full-text ONLY. No embeddings, no network. Exam-safe.
+  /k  -> keyword(): BM25 full-text ONLY. No embeddings, no network, no AI.
   /ai -> hybrid():  vector + BM25 candidates fused with Reciprocal Rank Fusion (RRF).
-Per-query pull is top_k (~8), same as Google's AI Overview."""
+Per-query pull is top_k (~8)."""
 import re
 import lancedb
 
@@ -33,9 +33,9 @@ _FTS_UNSAFE = re.compile(r"[^0-9A-Za-z_\-./ ]+")
 # Sequential-step markers ONLY (never bare "and" — so "scan tcp and udp ports" does NOT split).
 _STEP = re.compile(r"\b(?:and then|then|after that|afterwards?|next)\b|;|(?:^|\s)(?:step\s*)?[1-9][.)]\s", re.I)
 # Curated pentest synonym table: a matching query/clause gets the extra terms appended, pulling the
-# tools/content (which ARE in the corpus) that a paraphrase would otherwise miss. This is a LIVING
-# DIAL — when a new query mis-retrieves, the fix is usually one new row here, not a code change; the
-# probe battery is how you find them. Grounded (terms map to indexed tools), predictable, zero-LLM.
+# tools/content (which ARE in the corpus) that a paraphrase would otherwise miss. When a
+# query mis-retrieves, the fix is usually one new row here; scripts/regression_probe.py checks that
+# other queries still work. Terms map to indexed tools.
 #
 # Each row is (trigger, terms, unless). `unless` (optional, built with _veto) VETOES the row when the
 # query is really about a neighbouring topic that happens to share a word with the trigger. This
@@ -341,7 +341,7 @@ def _distill(q):
 # techniques the synonym table names. With the synonym terms in the rerank goal, "windows privilege
 # escalation checklist" ranked MSSQL / token / potato chunks first and the HackTricks checklist
 # nowhere in the top 8; ranked against the question itself, the checklist chunks take 4 of 8 and
-# winPEAS the rest (measured 2026-11-23, same for the Linux one). The synonyms still widen the
+# winPEAS the rest. The synonyms still widen the
 # candidate pool. "cheat sheet" is deliberately NOT here: without the goal it ranked worse.
 _WHOLE_PAGE_ASK = re.compile(r"\b(?:check[\s-]?lists?|methodolog(?:y|ies))\b", re.I)
 
@@ -419,8 +419,8 @@ def _fuse(q, k, where=None, mode=None):
     docs = [(store[i].get("text") or "") for i in pool_ids]
     # Two possible rerank passes: the GOAL (distilled subject-carrying intent; multi-step/synonym
     # queries only) and the FULL query. When there is a goal it decides the order and the full pass
-    # only breaks exact ties — so the full pass is skipped unless such a tie exists (measured
-    # 2026-11-22: identical top-k in 61 of 61 pools, and it was half the rerank time on these queries).
+    # only breaks exact ties — so the full pass is skipped unless such a tie exists (same
+    # top-k, about half the rerank time on these queries).
     rr = rr2 = None
     if len(pool_ids) > 1:
         goal = _rerank_goal(q)
@@ -437,9 +437,8 @@ def _fuse(q, k, where=None, mode=None):
             tie = rr if rr is not None else [0.0] * len(rr2)
             order = sorted(range(len(pool_ids)), key=lambda j: (rr2[j], tie[j]), reverse=True)
             # KNOWN LIMIT: the synonym terms in the goal can outvote a distinctive word in the query.
-            # Reserving slots for the full-query pass's top picks was tried 2026-11-22 and measured a
-            # wash (recovered the checklist + "ZIPs tricks", but swapped good chunks for generic ones
-            # on 3 other queries), so it was not kept. The checklist case is handled by dropping the
+            # Reserving slots for the full-query pass's top picks did not help overall
+            # (it also swapped good chunks for generic ones). The checklist case is handled by dropping the
             # goal for such questions instead (_WHOLE_PAGE_ASK).
             best = [(pool_ids[j], rr2[j]) for j in order[:k]]
         else:
@@ -713,13 +712,12 @@ def reopen():
 
 def corpus_strength(q, hits=None):
     """How well the local corpus covers q: 'strong' | 'medium' | 'weak'. app.py sizes the web pass
-    from this — a few pages to top up a strong corpus answer, many when the corpus is thin (blind
-    test 2026-11-23: web pages help when the corpus lacks the answer and add noise when it has it).
+    from this — a few pages to top up a strong corpus answer, many when the corpus is thin (web
+    pages help when the corpus lacks the answer and add noise when it has it).
 
-    Signal: the cross-encoder scores of the top corpus hits (mean of the best three). Measured on 22
-    questions 2026-11-23: covered topics score 3.2-8.3, uncovered ones -7.7 to 3.1; the old vector
-    distance did NOT separate them (it called "transfer files to a windows target" thin and "penelope
-    shell handler" covered). Overrides: a CVE in the question that no retrieved chunk mentions = weak;
+    Signal: the cross-encoder scores of the top corpus hits (mean of the best three). In testing,
+    covered topics scored 3.2-8.3 and uncovered ones -7.7 to 3.1; vector distance alone did not
+    separate them. Overrides: a CVE in the question that no retrieved chunk mentions = weak;
     a binary found in GTFOBins by name (_gtfo_hits) = strong. Without reranker scores it falls back
     to the distance probe. Fails to 'medium' on error."""
     try:
@@ -834,7 +832,7 @@ _CAVEAT = re.compile(
 # A page with <= this many chunks is treated as single-topic (JuicyPotato's own page is ~15): a caveat
 # in ANY of its sections is about the page's one subject, so cross-section welding is allowed. Set near
 # the ~15 the design targets (corpus p95 is 17 chunks/page) rather than loose, so the multi-topic guard
-# (exact-heading-only) engages on more pages. KNOWN RESIDUAL (minor): a SMALL page that still covers
+# (exact-heading-only) engages on more pages. Known limit: a small page that still covers
 # several tools (e.g. the roguepotato/printspoofer/godpotato page, 14 chunks) can cross-weld one tool's
 # caveat onto another tool's command; the generator's "omit a caveat naming a different tool/version"
 # instruction is the semantic backstop for that case.

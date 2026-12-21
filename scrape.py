@@ -230,8 +230,6 @@ SCRAPE_SOURCES = {
     "hashcat":     {"md_url": "https://raw.githubusercontent.com/hashcat/hashcat/master/docs/hashcat-example-hashes.md",
                     "cite_url": "https://hashcat.net/wiki/doku.php?id=example_hashes",
                     "anchor": "underscore", "tier": 2, "display": "hashcat"},
-    # DOWN / MOVED (verified 2026-11-19) — left here so they're one flip away once reachable:
-    # "ctf101":    nginx 500 outage; "sushant747": GitBook dead (401) -> Wayback-only.
 }
 
 

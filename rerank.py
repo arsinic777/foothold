@@ -127,7 +127,7 @@ def rerank(query, docs, mode=None):
     batch = int(prof.get("batch_size", 16))
     if not _ON_GPU.get(mode) and prof.get("cpu_batch_size"):
         # On CPU a big batch pads every doc to the longest one: batch 2 scored the same pool in
-        # 1.0s instead of 2.1s with bit-identical scores (measured 2026-11-22). GPU keeps batch_size.
+        # 1.0s instead of 2.1s with bit-identical scores. GPU keeps batch_size.
         batch = int(prof["cpu_batch_size"])
     # Cap each doc's length (relevance scoring only — full text still reaches the answer) and
     # score in small batches: attention memory is batch*seq^2, so this bounds the peak.

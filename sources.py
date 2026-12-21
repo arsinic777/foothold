@@ -31,7 +31,7 @@ class Source:
 _REPOS = path("repos_dir")
 
 SOURCES = [
-    # ---- Milestone 1 (proven first) ----
+    # ---- Core references ----
     Source(
         name="HackTricks", kind="mdbook",
         local_path=str(_REPOS / "hacktricks/src"),
@@ -46,7 +46,7 @@ SOURCES = [
         url_mapper="gtfobins", breadcrumb_root="GTFOBins", tier=1,
         extra={"func_meta": str(_REPOS / "GTFOBins.github.io" / "_data" / "functions.yml")},
     ),
-    # ---- Rest of Tier 1 ----
+    # ---- Tier 1 ----
     Source(name="HackTricks Cloud", kind="mdbook",
            local_path=str(_REPOS / "hacktricks-cloud" / "src"), src_root=str(_REPOS / "hacktricks-cloud" / "src"),
            repo_root=str(_REPOS / "hacktricks-cloud"), url_mapper="hacktricks_cloud",
@@ -75,7 +75,7 @@ SOURCES = [
     Source(name="LOLBAS", kind="lolbas",
            local_path=str(_REPOS / "LOLBAS" / "yml"), repo_root=str(_REPOS / "LOLBAS"),
            url_mapper="github", breadcrumb_root="LOLBAS", tier=1),
-    # ---- Tier 2 (verified drop-in, Nov 2026) ----
+    # ---- Tier 2 ----
     Source(name="Orange Arsenal", kind="mdrepo",
            local_path=str(_REPOS / "arsenal/arsenal/data/cheats"),   # cheats only; skip the Python TUI + root img/mindmap binaries
            repo_root=str(_REPOS / "arsenal"),
@@ -87,7 +87,7 @@ SOURCES = [
            local_path=str(_REPOS / "gtfoargs/_gtfoargs"), repo_root=str(_REPOS / "gtfoargs"),
            url_mapper="gtfoargs", breadcrumb_root="GTFOArgs", tier=2,
            extra={"func_meta": str(_REPOS / "gtfoargs/_data/functions.yml")}),
-    # ---- Tier 3 (verified drop-in, Nov 2026) ----
+    # ---- Tier 3 ----
     Source(name="Nightmare", kind="mdrepo",
            local_path=str(_REPOS / "nightmare"), repo_root=str(_REPOS / "nightmare"),
            url_mapper="github", breadcrumb_root="Nightmare", tier=3),   # cite GitHub blob (github.io 404s); .md only, binaries ignored
@@ -96,7 +96,7 @@ SOURCES = [
            repo_root=str(_REPOS / "htc"),
            url_mapper="hacking_the_cloud", breadcrumb_root="Hacking the Cloud", tier=3),
     # ROP Emporium is scrape-only (no repo) — wired in scrape.py as --source ropemporium
-    # ---- Tool docs (kind=tooldoc) — Part C, top 2 (Nov 2026) ----
+    # ---- Tool docs (kind=tooldoc) ----
     Source(name="Kali Tools", kind="kali",
            local_path=str(_REPOS / "kali-tools"), src_root=str(_REPOS / "kali-tools"),
            repo_root=str(_REPOS / "kali-tools"),
@@ -108,7 +108,7 @@ SOURCES = [
            extra={"record_kind": "tooldoc", "angle_placeholders": True}),
 ]
 
-# ---- Part C tool-doc drop-ins (kind=tooldoc), verified Nov 2026 ----
+# ---- Tool docs built with the _t() helper ----
 _TD = str(_REPOS / "tooldocs")
 
 
@@ -153,7 +153,7 @@ SOURCES += [
     _t("pwndbg", "mdrepo", "pwndbg/docs/commands", "github", repo="pwndbg"),
 ]
 
-# ---- "careful" batch 1 (verified org/branch/path, existing mechanisms) ----
+# ---- More tool docs ----
 SOURCES += [
     _t("Impacket", "readme", "impacket", "github"),          # fortra/impacket
     _t("mitm6", "readme", "mitm6", "github"),                # Readme.md (mixed case)
@@ -166,7 +166,7 @@ SOURCES += [
     _t("RustScan", "wiki", "RustScan-wiki", "github_wiki"),
 ]
 
-# ---- "careful" batch 2 (small new code: plain-text doc dir, gitlab mapper) ----
+# ---- Plain-text docs and GitLab sources ----
 SOURCES += [
     _t("John the Ripper", "readme", "john", "github", also_dirs=["doc"]),   # doc/OPTIONS,MODES,MASK,EXAMPLES (plain text)
     _t("searchsploit", "readme", "exploitdb", "gitlab"),                    # GitLab, README only

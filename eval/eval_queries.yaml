@@ -1,4 +1,4 @@
-# Retrieval eval — real OSCP/HTB box situations. After any chunk/model/prompt change, run:
+# Retrieval eval — common lab-style questions. After any chunk/model/prompt change, run:
 #   python eval/run_eval.py
 # A query passes if a relevant chunk lands in the top-3 (expect_any = terms; expect_url = substring).
 - q: "linux privilege escalation via SUID binaries"

@@ -1,8 +1,7 @@
 """Deterministic wording clean-up of the answer WHILE it streams. No model call, no added latency
 beyond holding back the sentence being written.
 
-Why: the answer model keeps two habits no amount of prompt text removed (blind test 2026-11-23:
-before/after prompt changes 6-6): it copies tutorial sentences in the first person ("we can use ...",
+Why: the answer model keeps two habits that prompting alone did not remove: it copies tutorial sentences in the first person ("we can use ...",
 "our target") and it narrates its sources ("The sources show that ..."). Both are mechanical to fix:
 
   we / us / our        -> you / you / your      (English verb forms are the same for "we" and "you")

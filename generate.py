@@ -147,9 +147,7 @@ _client = None
 
 
 def _thinking_for(model):
-    """Turn thinking OFF per model (grounded extraction needs the whole budget for the answer).
-    Haiku accepts disabled; Sonnet 5.5 rejects disabled (400) and uses between_tools; Opus can't
-    disable at all -> omit (adaptive, kept minimal by low effort)."""
+    """Thinking setting per model: disabled for Haiku, None (parameter omitted) for the others."""
     m = model or ""
     if "haiku" in m:
         return {"type": "disabled"}  # Haiku accepts disabled at low effort
@@ -286,9 +284,8 @@ def clean_target(t):
 def target_text(t, explain=False):
     """The part of the task message that tells the model about the reader's target ("My target" panel).
     Kept to one short, declarative paragraph ON PURPOSE: a longer version with numbered rules and a
-    per-placeholder decision ("say which saved value each placeholder takes") made Haiku reason before
-    answering in 5 of 28 runs (first word after 8-28 s instead of 1 s, one answer cut off at the token
-    limit), against 0 of 84 without it (measured 2026-11-23). Which saved value fills which placeholder
+    per-placeholder decision ("say which saved value each placeholder takes") sometimes made the
+    model reason first, which delayed the answer. Which saved value fills which placeholder
     is decided on the page instead (static/index.html tvFill)."""
     t = clean_target(t)
     if not t:
@@ -510,8 +507,7 @@ def stream_overview(query, hits, tool_hits=None, web_hits=None, caveat_hits=None
             final = stream.get_final_message()
             stop_reason = getattr(final, "stop_reason", None)
             refused = stop_reason == "refusal"
-            # Sonnet/Opus refuse offensive-security content (cyber safeguard). Fall back to the
-            # default model (Haiku), which has no such classifier, so the user always gets an answer.
+            # The escalation model can decline a question. Fall back to the default model once.
             if refused and not got_text and _depth == 0:
                 fb = CFG["generation"]["default_model"]
                 if fb != model:

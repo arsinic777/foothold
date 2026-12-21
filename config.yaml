@@ -11,10 +11,10 @@ paths:
 embed:
   # LOCAL, in-process embeddings via fastembed (ONNX). No Ollama, no network at query time.
   # The Anthropic API key is used ONLY for /ai overview generation, never for embeddings.
-  model: BAAI/bge-small-en-v1.5   # 384-dim, ~130MB/worker — memory-safe on this box. bge-base/bge-m3 if RAM frees up.
+  model: BAAI/bge-small-en-v1.5   # 384-dim, ~130MB/worker. bge-base/bge-m3 are larger alternatives.
   fallback_model: BAAI/bge-small-en-v1.5
   max_input_chars: 1000           # embed-input trim (~250 tokens) for speed. Full chunk text still stored + BM25-indexed.
-  threads: 8                      # ONNX intra-op threads (also caps OMP). 8 avoids oversubscription thrash on 24 cores.
+  threads: 8                      # ONNX intra-op threads (also caps OMP). More can be slower.
 
 chunk:
   target_chars: 1200              # ~300 tokens
@@ -25,7 +25,7 @@ chunk:
                                   # retrievable and fit a small reranker's context. 0 = never split.
 
 retrieval:
-  top_k: 8                        # per-query pull, same as Google's AI Overview. Do not raise.
+  top_k: 8                        # per-query pull
   candidate_k: 40                 # per-modality candidates before RRF fusion
   rrf_k: 60                       # RRF damping constant
   tool_k: 8                       # tool-doc chunks fed to the 🛠 Tools section (reranker keeps these precise)
@@ -71,9 +71,8 @@ retrieval:
 
 generation:
   provider: anthropic
-  default_model: claude-haiku-5-5     # DEFAULT. Haiku has no cyber safeguard, so it answers pentest content;
-                                      # Sonnet/Opus REFUSE offensive-security queries (stop_reason=refusal, category=cyber).
-  escalate_model: claude-sonnet-5-5   # "escalate" button — auto-falls back to Haiku when Sonnet refuses.
+  default_model: claude-haiku-5-5     # used for every answer unless the reader escalates
+  escalate_model: claude-sonnet-5-5   # "Escalate" button; falls back to default_model if this model declines the question
   max_tokens: 8000                # generous ceiling: costs nothing unless used, and a too-low cap cut an answer off mid-table
   effort: low                     # cheap + near-deterministic. Thinking is disabled in generate.py. (temperature param is rejected by the API.)
   include_private: false          # never send chunks tagged private to the API
@@ -109,7 +108,7 @@ live:
   adaptive:                       # size the web pass from how well the corpus covers the question
     weak_below: 2.5               # mean reranker score of the top 3 corpus hits below this = thin (uncovered measured -7.7..3.1)
     strong_from: 4.0              # at or above this = strong (covered topics measured 3.2..8.3); between = medium
-    strong_pages: 3               # strong corpus: a few pages as a top-up (more only added noise in the blind test)
+    strong_pages: 3               # strong corpus: a few pages as a top-up
     medium_pages: 6
     weak_pages: 12                # thin corpus (or a CVE the corpus never mentions): the full deep pass
   allow_domains:                  # TRUSTED security sources — always kept, boosted to the top

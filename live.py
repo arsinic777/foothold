@@ -501,7 +501,7 @@ def search_and_fetch(q, deep=False, fetch_n=None, chars=None, info=None):
             else:
                 blocked.setdefault(name, b)
     # Two at a time, not six: a burst of parallel searches is what gets the engines to answer with a
-    # CAPTCHA (measured 2026-11-22: DuckDuckGo blocked after ~5 quick queries and the tier went empty).
+    # CAPTCHA.
     with ThreadPoolExecutor(max_workers=min(2, len(queries) or 1)) as ex:
         for res, bl in ex.map(_searx_ex, queries):
             note(bl)
@@ -540,9 +540,8 @@ def search_and_fetch(q, deep=False, fetch_n=None, chars=None, info=None):
         ranked.append((t, m["hits"], m["score"], u, m["r"]))
     ranked.sort(key=lambda x: (x[0], x[1], x[2]), reverse=True)
     # 3) direct sources for a CVE in the question (NVD record, GitHub proof-of-concept repos). They are
-    #    fetched BEFORE the engine pages so the engine pass can be sized around them: they used to take
-    #    the whole budget of a small pass (3 pages for a well-covered topic), so three engine pages
-    #    were downloaded and then none shown. Now the engines always keep at least two places.
+    #    fetched BEFORE the engine pages so the engine pass can be sized around them. The engines always
+    #    keep at least two places.
     try:
         direct = _direct_sources(q, engines_empty=False)
     except Exception:

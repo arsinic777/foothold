@@ -2,12 +2,12 @@
 # The secret_key is replaced with a random value by searxng-up.sh on first start.
 use_default_settings:
   engines:
-    keep_only:          # each engine tested alone on 2026-11-23 (eval: scratch engine test, 3 pentest queries each):
+    keep_only:          # engines that returned useful results when tested one at a time:
       - duckduckgo      #   good results; CAPTCHAs after a burst
       - yahoo           #   good results (7 per query)
       - yandex          #   good results (15 per query)
       - brave           #   works, but ~3 of 4 links come back as unusable redirect stubs; "too many requests" after a burst
-      # dropped: bing (searches only the first word: "chisel socks proxy" -> Home Depot chisels), google (access
+      # dropped: bing (matches only the first word of a query), google (access
       # denied), mojeek + startpage (switched off upstream: proof-of-work CAPTCHA), qwant (access denied),
       # yep (HTTP error), mwmbl (works but off-topic), stackoverflow (0 results)
 server:
